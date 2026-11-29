@@ -129,7 +129,10 @@ with sync_playwright() as p:
 
         # Resize: new decoded copies at the new size; the view stays drawn and within budget.
         before = page.locator(".viewer__canvas").evaluate("c => [c.width, c.height]")
-        page.set_viewport_size({"width": kw["viewport"]["width"] - 120, "height": kw["viewport"]["height"]})
+        # Narrow enough that the stage itself resizes (on desktop it is capped at 960 px wide, so 120 px less
+        # window would not change it).
+        shrink = 560 if kw["viewport"]["width"] > 1000 else 120
+        page.set_viewport_size({"width": kw["viewport"]["width"] - shrink, "height": kw["viewport"]["height"]})
         page.wait_for_timeout(250)
         mid = page.evaluate(NONBLANK, ".viewer__canvas")
         page.wait_for_timeout(1500)
@@ -187,6 +190,33 @@ with sync_playwright() as p:
     px = page.evaluate(NONBLANK, ".showcase__canvas")
     check(f"Opening frame blocked: the canvas shows a real image (mean level {px['light']:.0f})", px["light"] > 8)
     ctx.close()
+
+    # The journey video (WebCodecs) is the first choice; the WEBP frames take over if it or its index cannot load.
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    page.goto(BASE)
+    page.wait_for_function("document.querySelector('.showcase__canvas.is-ready')", timeout=10000)
+    src = ds(page, ".showcase__canvas").get("source")
+    check(f"The journey decodes from the video where WebCodecs is available (source {src})", src == "video")
+    ctx.close()
+    for blocked in ("mp4", "json"):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        webp = []
+        page.on("request", lambda r: webp.append(r.url) if re.search(r"/journey/desktop(-s)?/\d+\.webp$", r.url) else None)
+        page.route(re.compile(rf".*/journey/desktop(-s)?\.{blocked}$"), lambda route: route.abort())
+        page.goto(BASE)
+        try:
+            page.wait_for_function("document.querySelector('.showcase__canvas.is-ready')", timeout=10000)
+            ok = True
+        except Exception:
+            ok = False
+        page.wait_for_timeout(400)
+        d = ds(page, ".showcase__canvas")
+        px = page.evaluate(NONBLANK, ".showcase__canvas")
+        check(f"Journey .{blocked} blocked: the WEBP frames take over (source {d.get('source')}, {len(webp)} frames requested, level {px['light']:.0f})",
+              ok and d.get("source") == "images" and len(webp) > 0 and px["light"] > 8)
+        ctx.close()
 
     # Selected turntable's first frame blocked, everything else delayed: the viewer still becomes usable.
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})

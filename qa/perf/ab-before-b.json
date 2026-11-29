@@ -1,0 +1,625 @@
+{
+ "url": "http://localhost:4174",
+ "label": "ab-before-b",
+ "browser": "Playwright headless Chromium on Windows 10 (this computer)",
+ "runs": [
+  {
+   "scenario": "desktop",
+   "profile": {
+    "viewport": {
+     "width": 1440,
+     "height": 900
+    },
+    "device_scale_factor": 1,
+    "throttled": false
+   },
+   "opening_visible_ms": 453,
+   "transfer_before_opening": {
+    "journey": 445990,
+    "spin": 0,
+    "other": 300282,
+    "journeyFiles": 9,
+    "spinFiles": {},
+    "total": 746272
+   },
+   "opening_breakdown": {
+    "dom_content_loaded": 245,
+    "frame0_start": null,
+    "frame0_end": null,
+    "first_media_requests": [
+     [
+      "/journey/desktop-s/000.webp",
+      385,
+      404
+     ],
+     [
+      "/journey/desktop-s/071.webp",
+      417,
+      433
+     ],
+     [
+      "/journey/desktop-s/139.webp",
+      418,
+      433
+     ],
+     [
+      "/journey/desktop-s/192.webp",
+      418,
+      433
+     ]
+    ]
+   },
+   "journey_complete_ms": 1114,
+   "transfer_at_top": {
+    "journey": 9876792,
+    "spin": 0,
+    "other": 300282,
+    "journeyFiles": 193,
+    "spinFiles": {},
+    "total": 10177074
+   },
+   "memory_at_top": {
+    "private_mb": 262.7,
+    "working_set_mb": 464.0,
+    "processes": 4
+   },
+   "journey_stats": {
+    "set": "desktop-s",
+    "frames": "193",
+    "decoded": "23",
+    "decodedBytes": "119232000",
+    "budget": "30",
+    "x": "0.00",
+    "draws": "4",
+    "misses": "1"
+   },
+   "turntable_usable_ms_after_jump": 133,
+   "selected_finish_complete_ms_after_jump": 507,
+   "transfer_configurator_initial": {
+    "journey": 0,
+    "spin": 8952950,
+    "other": 0,
+    "journeyFiles": 0,
+    "spinFiles": {
+     "graphite": 96,
+     "silver": 24,
+     "ember": 24
+    },
+    "total": 8952950
+   },
+   "memory_configurator_initial": {
+    "private_mb": 245.6,
+    "working_set_mb": 462.1,
+    "processes": 4
+   },
+   "turn_stats_initial": {
+    "turn": {
+     "decoded": "30",
+     "decodedBytes": "52467360",
+     "decodedBy": "graphite:28,silver:1,ember:1",
+     "budget": "36",
+     "compressedBytes": "8909750",
+     "set": "spin-s",
+     "drawn": "graphite:0"
+    },
+    "journey": {
+     "set": "desktop-s",
+     "frames": "193",
+     "decoded": "2",
+     "decodedBytes": "10368000",
+     "budget": "30",
+     "x": "192.00",
+     "draws": "34",
+     "misses": "12"
+    },
+    "turnCanvas": [
+     836,
+     522
+    ],
+    "journeyCanvas": [
+     1440,
+     900
+    ]
+   },
+   "finish_changes": {
+    "silver": {
+     "shown_ms": 16,
+     "transfer": {
+      "journey": 0,
+      "spin": 4588634,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {
+       "silver": 72
+      },
+      "total": 4588634
+     }
+    },
+    "ember": {
+     "shown_ms": 12,
+     "transfer": {
+      "journey": 0,
+      "spin": 4714240,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {
+       "ember": 72
+      },
+      "total": 4714240
+     }
+    },
+    "graphite": {
+     "shown_ms": 10,
+     "transfer": {
+      "journey": 0,
+      "spin": 0,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {},
+      "total": 0
+     }
+    }
+   },
+   "memory_all_finishes_viewed": {
+    "private_mb": 275.8,
+    "working_set_mb": 473.3,
+    "processes": 4
+   },
+   "turn_stats_warm": {
+    "turn": {
+     "decoded": "30",
+     "decodedBytes": "52467360",
+     "decodedBy": "graphite:28,silver:1,ember:1",
+     "budget": "36",
+     "compressedBytes": "18169424",
+     "set": "spin-s",
+     "drawn": "graphite:0"
+    },
+    "journey": {
+     "set": "desktop-s",
+     "frames": "193",
+     "decoded": "2",
+     "decodedBytes": "10368000",
+     "budget": "30",
+     "x": "192.00",
+     "draws": "34",
+     "misses": "12"
+    },
+    "turnCanvas": [
+     836,
+     522
+    ],
+    "journeyCanvas": [
+     1440,
+     900
+    ]
+   },
+   "transfer_total": {
+    "journey": 9876792,
+    "spin": 18255824,
+    "other": 300282,
+    "journeyFiles": 193,
+    "spinFiles": {
+     "graphite": 96,
+     "silver": 96,
+     "ember": 96
+    },
+    "total": 28432898
+   },
+   "drag_slow": {
+    "frames": 1055,
+    "changing": 201,
+    "median": 1.37,
+    "max": 3.26,
+    "spikes_over_4x_median": 0
+   },
+   "drag_fast": {
+    "frames": 193,
+    "changing": 59,
+    "median": 4.23,
+    "max": 24.56,
+    "spikes_over_4x_median": 13
+   },
+   "errors": []
+  },
+  {
+   "scenario": "phone-slow",
+   "profile": {
+    "viewport": {
+     "width": 390,
+     "height": 844
+    },
+    "device_scale_factor": 2,
+    "is_mobile": true,
+    "has_touch": true,
+    "throttled": true
+   },
+   "opening_visible_ms": 3364,
+   "transfer_before_opening": {
+    "journey": 76382,
+    "spin": 0,
+    "other": 300282,
+    "journeyFiles": 1,
+    "spinFiles": {},
+    "total": 376664
+   },
+   "opening_breakdown": {
+    "dom_content_loaded": 1335,
+    "frame0_start": 2159,
+    "frame0_end": 3254,
+    "first_media_requests": [
+     [
+      "/journey/phone/000.webp",
+      2159,
+      3254
+     ]
+    ]
+   },
+   "journey_complete_ms": 63534,
+   "transfer_at_top": {
+    "journey": 11949658,
+    "spin": 0,
+    "other": 300282,
+    "journeyFiles": 193,
+    "spinFiles": {},
+    "total": 12249940
+   },
+   "memory_at_top": {
+    "private_mb": 243.4,
+    "working_set_mb": 417.0,
+    "processes": 4
+   },
+   "journey_stats": {
+    "set": "phone",
+    "frames": "193",
+    "decoded": "20",
+    "decodedBytes": "105331200",
+    "budget": "26",
+    "x": "0.00",
+    "draws": "4",
+    "misses": "1"
+   },
+   "turntable_usable_ms_after_jump": 914,
+   "selected_finish_complete_ms_after_jump": 31164,
+   "transfer_configurator_initial": {
+    "journey": 0,
+    "spin": 8952950,
+    "other": 0,
+    "journeyFiles": 0,
+    "spinFiles": {
+     "graphite": 96,
+     "silver": 24,
+     "ember": 24
+    },
+    "total": 8952950
+   },
+   "memory_configurator_initial": {
+    "private_mb": 205.4,
+    "working_set_mb": 398.9,
+    "processes": 4
+   },
+   "turn_stats_initial": {
+    "turn": {
+     "decoded": "19",
+     "decodedBytes": "33319388",
+     "decodedBy": "graphite:17,silver:1,ember:1",
+     "budget": "24",
+     "compressedBytes": "8909750",
+     "set": "spin-s",
+     "drawn": "graphite:0"
+    },
+    "journey": {
+     "set": "phone",
+     "frames": "193",
+     "decoded": "2",
+     "decodedBytes": "10533120",
+     "budget": "26",
+     "x": "192.00",
+     "draws": "16",
+     "misses": "9"
+    },
+    "turnCanvas": [
+     696,
+     696
+    ],
+    "journeyCanvas": [
+     780,
+     1688
+    ]
+   },
+   "finish_changes": {
+    "silver": {
+     "shown_ms": 17,
+     "transfer": {
+      "journey": 0,
+      "spin": 4588634,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {
+       "silver": 72
+      },
+      "total": 4588634
+     }
+    },
+    "ember": {
+     "shown_ms": 12,
+     "transfer": {
+      "journey": 0,
+      "spin": 4714240,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {
+       "ember": 72
+      },
+      "total": 4714240
+     }
+    },
+    "graphite": {
+     "shown_ms": 16,
+     "transfer": {
+      "journey": 0,
+      "spin": 0,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {},
+      "total": 0
+     }
+    }
+   },
+   "memory_all_finishes_viewed": {
+    "private_mb": 232.0,
+    "working_set_mb": 433.8,
+    "processes": 4
+   },
+   "turn_stats_warm": {
+    "turn": {
+     "decoded": "19",
+     "decodedBytes": "33319388",
+     "decodedBy": "graphite:17,silver:1,ember:1",
+     "budget": "24",
+     "compressedBytes": "18169424",
+     "set": "spin-s",
+     "drawn": "graphite:0"
+    },
+    "journey": {
+     "set": "phone",
+     "frames": "193",
+     "decoded": "2",
+     "decodedBytes": "10533120",
+     "budget": "26",
+     "x": "192.00",
+     "draws": "16",
+     "misses": "9"
+    },
+    "turnCanvas": [
+     696,
+     696
+    ],
+    "journeyCanvas": [
+     780,
+     1688
+    ]
+   },
+   "transfer_total": {
+    "journey": 11949658,
+    "spin": 18255824,
+    "other": 300282,
+    "journeyFiles": 193,
+    "spinFiles": {
+     "graphite": 96,
+     "silver": 96,
+     "ember": 96
+    },
+    "total": 30505764
+   },
+   "errors": []
+  },
+  {
+   "scenario": "phone-warm",
+   "profile": {
+    "viewport": {
+     "width": 390,
+     "height": 844
+    },
+    "device_scale_factor": 2,
+    "is_mobile": true,
+    "has_touch": true,
+    "throttled": false
+   },
+   "opening_visible_ms": 2805,
+   "transfer_before_opening": {
+    "journey": 305976,
+    "spin": 0,
+    "other": 300282,
+    "journeyFiles": 5,
+    "spinFiles": {},
+    "total": 606258
+   },
+   "opening_breakdown": {
+    "dom_content_loaded": 2609,
+    "frame0_start": 2751,
+    "frame0_end": 2768,
+    "first_media_requests": [
+     [
+      "/journey/phone/000.webp",
+      2751,
+      2768
+     ],
+     [
+      "/journey/phone/085.webp",
+      2774,
+      2782
+     ],
+     [
+      "/journey/phone/134.webp",
+      2774,
+      2783
+     ],
+     [
+      "/journey/phone/192.webp",
+      2774,
+      2783
+     ]
+    ]
+   },
+   "journey_complete_ms": 3791,
+   "transfer_at_top": {
+    "journey": 11949658,
+    "spin": 0,
+    "other": 300282,
+    "journeyFiles": 193,
+    "spinFiles": {},
+    "total": 12249940
+   },
+   "memory_at_top": {
+    "private_mb": 247.2,
+    "working_set_mb": 424.8,
+    "processes": 4
+   },
+   "journey_stats": {
+    "set": "phone",
+    "frames": "193",
+    "decoded": "20",
+    "decodedBytes": "105331200",
+    "budget": "26",
+    "x": "0.00",
+    "draws": "4",
+    "misses": "1"
+   },
+   "turntable_usable_ms_after_jump": 129,
+   "selected_finish_complete_ms_after_jump": 789,
+   "transfer_configurator_initial": {
+    "journey": 0,
+    "spin": 8952950,
+    "other": 0,
+    "journeyFiles": 0,
+    "spinFiles": {
+     "graphite": 96,
+     "silver": 24,
+     "ember": 24
+    },
+    "total": 8952950
+   },
+   "memory_configurator_initial": {
+    "private_mb": 218.0,
+    "working_set_mb": 403.9,
+    "processes": 4
+   },
+   "turn_stats_initial": {
+    "turn": {
+     "decoded": "19",
+     "decodedBytes": "33319388",
+     "decodedBy": "graphite:17,silver:1,ember:1",
+     "budget": "24",
+     "compressedBytes": "8909750",
+     "set": "spin-s",
+     "drawn": "graphite:0"
+    },
+    "journey": {
+     "set": "phone",
+     "frames": "193",
+     "decoded": "2",
+     "decodedBytes": "10533120",
+     "budget": "26",
+     "x": "192.00",
+     "draws": "34",
+     "misses": "17"
+    },
+    "turnCanvas": [
+     696,
+     696
+    ],
+    "journeyCanvas": [
+     780,
+     1688
+    ]
+   },
+   "finish_changes": {
+    "silver": {
+     "shown_ms": 16,
+     "transfer": {
+      "journey": 0,
+      "spin": 4588634,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {
+       "silver": 72
+      },
+      "total": 4588634
+     }
+    },
+    "ember": {
+     "shown_ms": 12,
+     "transfer": {
+      "journey": 0,
+      "spin": 4714240,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {
+       "ember": 72
+      },
+      "total": 4714240
+     }
+    },
+    "graphite": {
+     "shown_ms": 10,
+     "transfer": {
+      "journey": 0,
+      "spin": 0,
+      "other": 0,
+      "journeyFiles": 0,
+      "spinFiles": {},
+      "total": 0
+     }
+    }
+   },
+   "memory_all_finishes_viewed": {
+    "private_mb": 232.6,
+    "working_set_mb": 426.6,
+    "processes": 4
+   },
+   "turn_stats_warm": {
+    "turn": {
+     "decoded": "19",
+     "decodedBytes": "33319388",
+     "decodedBy": "graphite:17,silver:1,ember:1",
+     "budget": "24",
+     "compressedBytes": "18169424",
+     "set": "spin-s",
+     "drawn": "graphite:0"
+    },
+    "journey": {
+     "set": "phone",
+     "frames": "193",
+     "decoded": "2",
+     "decodedBytes": "10533120",
+     "budget": "26",
+     "x": "192.00",
+     "draws": "34",
+     "misses": "17"
+    },
+    "turnCanvas": [
+     696,
+     696
+    ],
+    "journeyCanvas": [
+     780,
+     1688
+    ]
+   },
+   "transfer_total": {
+    "journey": 11949658,
+    "spin": 18255824,
+    "other": 300282,
+    "journeyFiles": 193,
+    "spinFiles": {
+     "graphite": 96,
+     "silver": 96,
+     "ember": 96
+    },
+    "total": 30505764
+   },
+   "errors": []
+  }
+ ]
+}

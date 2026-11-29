@@ -118,7 +118,7 @@ export const LAYERS = [
 
 /** "Why ARC": the design intention, in about fifty words. */
 export const WHY = {
-  title: 'Why ARC.',
+  title: 'Familiar where it counts.',
   body: 'ARC is a design study in keeping a controller familiar. The sticks, cross pad and buttons sit where your thumbs expect them; the work went into everything around them: a sculpted shell, a single titanium spine, quiet detailing and three finishes, Graphite, Silver and Ember, each with its own character.',
   alt: 'ARC in Silver resting on a dark desk at night, a keyboard and a monitor softly out of focus behind it, lit by a blue light strip along the wall.',
 };

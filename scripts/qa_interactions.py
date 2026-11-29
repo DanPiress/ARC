@@ -19,7 +19,9 @@ def check(name, cond, detail=""):
 
 
 def viewer_shot(page):
-    return page.locator(".viewer").screenshot()
+    # Generous timeout: right after a long scroll the first capture waits for the journey and turntable decodes,
+    # which can take tens of seconds on a loaded CPU (for example while Blender is rendering).
+    return page.locator(".viewer").screenshot(timeout=90000)
 
 
 def settles(locator_expect, timeout=8000):
@@ -60,14 +62,14 @@ with sync_playwright() as p:
     page.wait_for_timeout(3000)
 
     check("Opening heading visible", page.get_by_role("heading", level=1).is_visible())
-    check("Concept status stated in the opening", page.get_by_text("An original controller concept.").is_visible())
+    check("Concept status stated in the opening", page.get_by_text("An original controller concept").is_visible())
     check("Journey canvas showing the first frame", page.locator(".showcase__canvas.is-ready").count() == 1)
     check("Three chapters present", page.locator("article.chapter").count() == 3)
 
-    # Explore ARC scrolls to chapter 1
-    page.get_by_role("link", name="Explore ARC").click()
+    # The opening's secondary action scrolls to chapter 1
+    page.get_by_role("link", name="See the details").click()
     top = reaches_top(page, "#stage-1", 60, timeout=20000)
-    check("Explore ARC reaches chapter 1", abs(top) < 60, f"top={top:.0f}")
+    check("See the details reaches chapter 1", abs(top) < 60, f"top={top:.0f}")
 
     # Rail jumps to chapter 3
     page.get_by_role("button", name="Shoulders").click()
@@ -87,6 +89,22 @@ with sync_playwright() as p:
     check("Nav Finishes link reaches configurator", abs(ctop) < 80, f"top={ctop:.0f}")
     page.wait_for_timeout(1000)
 
+    # The opening's main action goes straight to the configurator
+    page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    page.wait_for_timeout(1200)
+    page.get_by_role("link", name="Configure ARC").click()
+    try:
+        page.wait_for_function("Math.abs(document.querySelector('#configure').getBoundingClientRect().top) < 80", timeout=20000)
+    except Exception:
+        pass
+    # Measure the resting layout, not a frame of the glide (it is still easing in as it crosses 80 px).
+    page.wait_for_timeout(1200)
+    ctop2 = page.evaluate("document.querySelector('#configure').getBoundingClientRect().top")
+    check("Configure ARC reaches the configurator", abs(ctop2) < 80, f"top={ctop2:.0f}")
+    dock = page.locator(".dock").bounding_box()
+    check("Configurator dock inside one desktop screen", dock is not None and dock["y"] + dock["height"] <= 900, str(dock))
+    page.wait_for_timeout(1000)
+
     # Colour selection (pointer)
     before = viewer_shot(page)
     page.locator("label.swatch:has(input[value=silver])").click()
@@ -95,7 +113,8 @@ with sync_playwright() as p:
     check("Silver radio checked", page.locator("input[value=silver]").is_checked())
     check("Silver card shows selected state", "is-selected" in page.locator("label.swatch:has(input[value=silver])").get_attribute("class"))
     check("Add button names selection", page.get_by_role("button", name="Add Silver to demo cart").is_visible())
-    check("Selected finish named in legend", page.locator(".swatches__current").inner_text() == "Silver")
+    check("Selected finish named in the dock", page.locator(".swatches__current").inner_text() == "Silver")
+    check("Giant finish name follows the selection", page.locator(".config__giant").inner_text() == "Silver")
     check("3D view changes with colour", before != after)
     page.screenshot(path=str(OUT / "desktop-silver.png"))
 
@@ -222,8 +241,11 @@ with sync_playwright() as p:
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(2500)
 
-    cta = page.get_by_role("link", name="Explore ARC").bounding_box()
+    cta = page.get_by_role("link", name="Configure ARC").bounding_box()
     check("Phone: opening action inside the first screen", cta is not None and cta["y"] + cta["height"] < 844, str(cta))
+    # The plinth's orange ring is lifted clear of the headline while the opening is in view.
+    lift = page.evaluate("getComputedStyle(document.querySelector('.showcase__sticky')).getPropertyValue('--lift')")
+    check("Phone: opening render lifted above the headline", lift.strip() == "1.000", lift)
 
     page.get_by_role("button", name="Open menu").tap()
     page.wait_for_timeout(300)

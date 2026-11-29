@@ -1,0 +1,232 @@
+/* Concept B: Night cinematic. The journey renders' own blue haze and the status light's amber. */
+:root {
+  --night: #090c12;
+  --deep: #0f141c;
+  --haze: #9fb2cc;
+  --paper: #eef1f5;
+  --line: #1f2733;
+  --amber: #ff8a3d;
+  --amber-ink: #1a0c03;
+
+  --gut: 80px;
+  --wrap: min(100% - 2 * var(--gut), 1280px);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --enter: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --text: 'Hanken Grotesk', system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (max-width: 1100px) { :root { --gut: 40px; } }
+@media (max-width: 760px) { :root { --gut: 20px; } }
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+body {
+  background: var(--night);
+  color: var(--paper);
+  font: 400 16px/26px var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+img, canvas { display: block; max-width: 100%; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: var(--wrap); margin-inline: auto; }
+
+/* Display: condensed, weight 500, set large and tight. */
+.h1, .h2, .wordmark, .giant { font-family: var(--display); font-weight: 500; }
+.h1 { font-size: clamp(56px, 8.4vw, 132px); line-height: 0.9; letter-spacing: -0.01em; }
+.h2 { font-size: clamp(40px, 5vw, 76px); line-height: 0.94; letter-spacing: -0.005em; }
+.h3 { font-size: 18px; line-height: 24px; font-weight: 500; }
+.lede { font-size: 18px; line-height: 28px; color: var(--haze); max-width: 38ch; }
+.label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--haze); }
+.body { color: var(--haze); max-width: 50ch; }
+
+.line { display: block; overflow: hidden; padding-bottom: 0.04em; margin-bottom: -0.04em; }
+.line > span { display: block; }
+
+/* Navigation */
+.nav { position: fixed; inset: 0 0 auto; z-index: 10; }
+.nav::before {
+  content: ''; position: absolute; inset: 0 0 -24px; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(9 12 18 / 0.72), transparent);
+}
+.nav .wrap { position: relative; display: flex; align-items: center; gap: 32px; height: 68px; }
+.wordmark { font-size: 26px; letter-spacing: 0.08em; text-decoration: none; }
+.nav nav { display: flex; gap: 28px; margin-left: auto; }
+.nav nav a { font-size: 14px; font-weight: 500; color: var(--haze); text-decoration: none; transition: color 120ms var(--ease); }
+.nav .cta-small {
+  font-size: 14px; font-weight: 500; text-decoration: none; padding: 9px 16px; border-radius: 999px;
+  border: 1px solid rgb(238 241 245 / 0.22); backdrop-filter: blur(10px);
+}
+@media (max-width: 760px) { .nav nav { display: none; } .nav .cta-small { margin-left: auto; } }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 48px; padding: 0 24px; border-radius: 999px; border: 0;
+  font: 500 15px/1 var(--text); text-decoration: none; cursor: pointer;
+  transition: transform 160ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.btn:active { transform: scale(0.97); }
+.btn-amber { background: var(--amber); color: var(--amber-ink); box-shadow: 0 0 0 0 rgb(255 138 61 / 0); }
+.btn-quiet { background: transparent; color: var(--paper); padding: 0 6px; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: rgb(238 241 245 / 0.3); }
+@media (hover: hover) and (pointer: fine) {
+  .nav nav a:hover { color: var(--paper); }
+  .btn-amber:hover { background: #ff9a55; box-shadow: 0 0 32px -4px rgb(255 138 61 / 0.55); }
+  .btn-quiet:hover { text-decoration-color: var(--paper); }
+}
+
+/* Hero: the journey render full-bleed, headline set low over the floor. */
+.hero { position: relative; height: 100svh; min-height: 620px; overflow: clip; }
+.hero-media { position: absolute; inset: 0; }
+.hero-media canvas { width: 100%; height: 100%; }
+.hero::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 55%; pointer-events: none;
+  background: linear-gradient(to top, var(--night) 8%, rgb(9 12 18 / 0.75) 40%, transparent);
+}
+.hero-copy {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 56px;
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: end;
+}
+.hero-copy .h1 { grid-column: 1 / span 7; }
+.hero-side { grid-column: 9 / -1; display: grid; gap: 22px; padding-bottom: 10px; }
+.hero-actions { display: flex; gap: 18px; align-items: center; }
+@media (max-width: 900px) {
+  .hero-copy { bottom: 32px; gap: 18px; }
+  .hero-copy .h1, .hero-side { grid-column: 1 / -1; }
+  .hero::after { height: 62%; }
+  /* Lift the portrait render so the controller sits clear of the headline. */
+  .hero-media { inset: -16% 0 16%; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+}
+
+/* The dealt moment: three screens scrub the 193-frame journey. */
+.journey { position: relative; height: 400vh; }
+.journey-pin { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.journey-pin canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.journey-pin::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, rgb(9 12 18 / 0.78), rgb(9 12 18 / 0.1) 46%, transparent 60%);
+}
+.captions { position: absolute; z-index: 1; left: 0; right: 0; bottom: 64px; }
+.captions .wrap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+.cap-stack { grid-column: 1 / span 5; display: grid; }
+.cap { grid-area: 1 / 1; display: grid; gap: 14px; visibility: hidden; }
+.cap[data-on] { visibility: visible; }
+.cap > * { opacity: 0; transform: translateY(8px); transition: opacity 240ms var(--ease), transform 320ms var(--ease); }
+.cap[data-on] > * { opacity: 1; transform: none; }
+.cap[data-on] > :nth-child(2) { transition-delay: 40ms; }
+.cap[data-on] > :nth-child(3) { transition-delay: 80ms; }
+.ticks { grid-column: 1 / span 5; display: flex; gap: 6px; margin-top: 28px; }
+.ticks i { flex: 1; height: 2px; background: rgb(238 241 245 / 0.16); position: relative; overflow: hidden; }
+.ticks i::after { content: ''; position: absolute; inset: 0; background: var(--paper); transform-origin: left; transform: scaleX(var(--f, 0)); }
+@media (max-width: 900px) {
+  .journey-pin::after { background: linear-gradient(to top, rgb(9 12 18 / 0.92) 12%, rgb(9 12 18 / 0.2) 52%, transparent 70%); }
+  .captions { bottom: 32px; }
+  .cap-stack, .ticks { grid-column: 1 / -1; }
+}
+
+/* Why ARC: the desk shot as a wide band. */
+.why { padding: 128px 0 0; }
+.why .wrap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: end; margin-bottom: 56px; }
+.why .h2 { grid-column: 1 / span 6; }
+.why .body { grid-column: 8 / -1; }
+.why-band { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; }
+@media (max-width: 900px) {
+  .why { padding-top: 88px; }
+  .why .wrap { margin-bottom: 32px; }
+  .why .h2, .why .body { grid-column: 1 / -1; }
+  .why-band { aspect-ratio: 4 / 5; }
+}
+
+/* Finish row */
+.range { padding: 128px 0; }
+.range-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 48px; flex-wrap: wrap; }
+.range-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--line); border-radius: 22px; overflow: hidden; }
+.tile { background: var(--deep); text-decoration: none; padding: 28px 28px 32px; display: grid; gap: 10px; align-content: start; position: relative; isolation: isolate; }
+.tile::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0;
+  background: radial-gradient(60% 50% at 50% 42%, rgb(255 138 61 / 0.12), transparent 70%);
+  transition: opacity 300ms var(--ease);
+}
+.tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; margin-bottom: 8px; transition: transform 600ms var(--ease); }
+.tile .row { display: flex; justify-content: space-between; align-items: baseline; }
+.tile .name { font-family: var(--display); font-size: 34px; line-height: 1; font-weight: 500; }
+.tile .go { font-size: 14px; font-weight: 500; color: var(--haze); }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover::before { opacity: 1; }
+  .tile:hover img { transform: scale(1.03); }
+  .tile:hover .go { color: var(--paper); }
+}
+@media (max-width: 900px) {
+  .range { padding: 88px 0; }
+  .range-grid { grid-template-columns: 1fr; }
+}
+
+.foot { border-top: 1px solid var(--line); padding: 40px 0 56px; }
+.foot .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: baseline; }
+
+/* Configurator: the full dark stage, the finish name huge behind the controller, a dock at the bottom. */
+.cfg { position: relative; height: 100svh; min-height: 640px; overflow: clip; touch-action: pan-y; user-select: none; }
+.cfg-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(42% 38% at 50% 58%, rgb(54 92 168 / 0.42), transparent 72%),
+    radial-gradient(70% 40% at 50% 100%, rgb(255 138 61 / var(--warm, 0.08)), transparent 70%);
+}
+.giant {
+  position: absolute; left: 50%; top: 31%; translate: -50% -50%;
+  font-size: clamp(120px, 24vw, 380px); line-height: 0.8; letter-spacing: 0.01em; white-space: nowrap;
+  color: transparent; -webkit-text-stroke: 1.2px rgb(159 178 204 / 0.34);
+  pointer-events: none;
+}
+.cfg-stage { position: absolute; inset: 64px 0 150px; cursor: grab; }
+.cfg-stage[data-dragging] { cursor: grabbing; }
+.cfg-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cfg-stage .ghost { pointer-events: none; }
+.cfg-hint { position: absolute; left: 50%; translate: -50% 0; bottom: 150px; display: flex; gap: 10px; align-items: center; }
+.cfg-hint svg { width: 28px; height: 12px; }
+
+.dock {
+  position: absolute; left: 50%; bottom: 28px; translate: -50% 0; z-index: 2;
+  width: min(100% - 2 * var(--gut), 1040px);
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 28px;
+  padding: 14px 14px 14px 28px; border-radius: 999px;
+  background: rgb(15 20 28 / 0.72); border: 1px solid rgb(238 241 245 / 0.08);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+.dock .meta { display: grid; gap: 2px; min-width: 0; }
+.dock .meta strong { font-weight: 500; }
+.dock .meta span { color: var(--haze); font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pills { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / 0.04); justify-self: center; }
+.pill {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 10px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--haze);
+  font: 500 14px/1 var(--text); cursor: pointer; transition: color 150ms var(--ease), transform 160ms var(--ease);
+}
+.pill:active { transform: scale(0.97); }
+.pill .dot { width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 0 55%, var(--b) 55%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
+.pill[aria-pressed='true'] { color: var(--paper); background: rgb(255 255 255 / 0.09); }
+.price { font-family: var(--display); font-size: 30px; font-weight: 500; }
+.added { position: absolute; left: 50%; translate: -50% 0; bottom: 104px; min-height: 18px; text-align: center; width: 90%; }
+@media (hover: hover) and (pointer: fine) { .pill:hover { color: var(--paper); } }
+
+@media (max-width: 900px) {
+  .cfg { height: auto; min-height: 100svh; }
+  .giant { top: 23%; font-size: 34vw; }
+  .cfg-stage { position: relative; inset: auto; height: 58svh; margin-top: 64px; }
+  .cfg-hint { position: relative; left: auto; translate: none; bottom: auto; justify-content: center; margin: -8px 0 16px; }
+  .dock {
+    position: relative; left: auto; bottom: auto; translate: none; width: auto; margin: 0 12px 12px;
+    grid-template-columns: 1fr auto; gap: 16px; border-radius: 24px; padding: 18px;
+  }
+  .dock .meta { grid-column: 1 / -1; }
+  .dock .meta span { white-space: normal; }
+  .pills { grid-column: 1 / -1; justify-self: stretch; }
+  .pill { flex: 1; justify-content: center; padding: 0 10px; }
+  .added { position: static; translate: none; width: auto; padding: 0 24px 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; transition-delay: 0ms !important; }
+}

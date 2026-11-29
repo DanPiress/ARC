@@ -1,0 +1,173 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ARC concept A: Studio precision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="a.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="wordmark" href="index.html" aria-label="ARC home">ARC</a>
+      <nav aria-label="Sections">
+        <a href="#design">Design</a>
+        <a href="#layers">Layers</a>
+        <a href="#finishes">Finishes</a>
+      </nav>
+      <a class="cta-small" href="configurator.html">Configure</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div class="hero-copy">
+          <p class="label" data-follow>ARC controller concept</p>
+          <h1 class="h1" id="hero-title" data-rise>
+            <span class="line"><span>A controller</span></span>
+            <span class="line"><span>built around one</span></span>
+            <span class="line"><span>titanium spine.</span></span>
+          </h1>
+          <p class="lede" data-follow>Two shell halves close on a single 0.3&nbsp;mm parting line. The sticks and buttons stay where your thumbs expect them.</p>
+          <div class="hero-actions" data-follow>
+            <a class="btn btn-primary" href="configurator.html">Configure ARC</a>
+            <a class="btn btn-quiet" href="#layers">See how it’s made</a>
+          </div>
+        </div>
+        <div class="hero-stage" data-settle>
+          <canvas id="hero" role="img" aria-label="ARC in Graphite, seen from the front left, floating above a soft shadow."></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="turn" id="design" data-scrub aria-label="ARC from every side">
+      <div class="turn-pin">
+        <div class="wrap">
+          <div class="turn-stage"><canvas id="turn" role="img" aria-label="ARC in Graphite turning as you scroll."></canvas></div>
+          <div class="turn-copy">
+            <h2 class="h2">Familiar in the hands. Reworked everywhere else.</h2>
+            <ol class="stages" id="stages">
+              <li aria-current="step">
+                <h3>Controls set into the shell</h3>
+                <p>A satin metal cross pad, low-profile face buttons and flush centre keys on the titanium spine.</p>
+              </li>
+              <li>
+                <h3>Sticks in dark wells</h3>
+                <p>Concave stick caps with a dimpled rubber top sit low in wells moulded into the shell.</p>
+              </li>
+              <li>
+                <h3>Shoulders shaped to the hands</h3>
+                <p>Bumpers follow the shoulders, each trigger has a finger scoop, and pebbled grips taper outward.</p>
+              </li>
+            </ol>
+            <div class="turn-bar" aria-hidden="true"><i id="bar"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="layers" aria-labelledby="layers-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2" id="layers-title">Three parts, three materials.</h2>
+          <p class="body">Every exterior part is its own piece, so each can carry the finish that suits it. Here they are pulled apart, left to right.</p>
+        </div>
+        <figure class="layers-art">
+          <img src="/public/layers/exploded-1600.webp" srcset="/public/layers/exploded-1000.webp 1000w, /public/layers/exploded-1600.webp 1600w, /public/layers/exploded-2400.webp 2400w" sizes="(max-width: 1360px) 100vw, 1280px" alt="ARC pulled apart into its titanium spine, the two shell halves and the rubber grips." loading="lazy">
+        </figure>
+        <div class="rows" style="margin-top: 40px">
+          <article>
+            <h3 class="h3">Spine</h3>
+            <p class="material">Brushed titanium</p>
+            <p class="body">One strip runs down the face between the sticks, carrying the centre keys and the amber status light flush with its surface.</p>
+          </article>
+          <article>
+            <h3 class="h3">Shell</h3>
+            <p class="material">Micro-textured polymer</p>
+            <p class="body">Front and back halves close on a 0.3&nbsp;mm parting line. Tight across the face, fuller where it meets your palms.</p>
+          </article>
+          <article>
+            <h3 class="h3">Grips</h3>
+            <p class="material">Pebbled rubber</p>
+            <p class="body">Separate parts wrap the back of each handle, where your fingers rest, set apart from the smooth shell.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="finishes" aria-labelledby="finishes-title" style="padding-top: 0">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="h2" id="finishes-title">Three finishes.</h2>
+          <p class="body">Same shape, three characters. Each keeps graphite grips; the spine changes to suit the shell.</p>
+        </div>
+        <div class="finishes">
+          <a class="finish" href="configurator.html?finish=graphite">
+            <figure><img src="/public/renders/thumb-graphite.png" alt="" loading="lazy"></figure>
+            <div class="row"><h3 class="h3">Graphite</h3><span class="go">Configure</span></div>
+            <p class="body">Micro-textured graphite shell, satin titanium spine.</p>
+          </a>
+          <a class="finish" href="configurator.html?finish=silver">
+            <figure><img src="/public/renders/thumb-silver.png" alt="" loading="lazy"></figure>
+            <div class="row"><h3 class="h3">Silver</h3><span class="go">Configure</span></div>
+            <p class="body">Bead-blasted aluminium-look shell, dark titanium spine.</p>
+          </a>
+          <a class="finish" href="configurator.html?finish=ember">
+            <figure><img src="/public/renders/thumb-ember.png" alt="" loading="lazy"></figure>
+            <div class="row"><h3 class="h3">Ember</h3><span class="go">Configure</span></div>
+            <p class="body">Burnt-orange shell, graphite grips, titanium spine.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span class="wordmark">ARC</span>
+      <p class="label">A design concept. Renders from the ARC Blender model. The price is a sample and the cart is a demo.</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { FrameCanvas, loadSequence, spinUrl, scrub, entrance, reduced } from '../shared/arc.js';
+
+    const HERO_POSE = 4;
+    const hero = new FrameCanvas(document.getElementById('hero'));
+    const turn = new FrameCanvas(document.getElementById('turn'));
+    const seq = loadSequence(96, (i) => spinUrl('graphite', i));
+
+    seq.ready.then((frames) => {
+      hero.index = HERO_POSE;
+      hero.use(frames);
+      turn.use(frames);
+      entrance();
+      // The hero entrance turns the controller the last quarter-turn into its pose, once.
+      if (!reduced) {
+        const from = HERO_POSE - 22, t0 = performance.now(), dur = 1100;
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / dur);
+          const e = 1 - Math.pow(1 - k, 4);
+          hero.draw(from + (HERO_POSE - from) * e);
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    });
+
+    // The dealt moment: scroll turns the controller from front, through the side, to the back.
+    const items = [...document.querySelectorAll('#stages li')];
+    const bar = document.getElementById('bar');
+    scrub(document.getElementById('design'), (p) => {
+      turn.draw(reduced ? [0, 6, 48][Math.min(2, Math.floor(p * 3))] : 92 + p * 52);
+      const s = Math.min(2, Math.floor(p * 3));
+      items.forEach((li, i) => (i === s ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')));
+      bar.style.setProperty('--p', p);
+    });
+  </script>
+</body>
+</html>

@@ -15,19 +15,20 @@ export function Why() {
   return (
     <section className="why" id="why" aria-labelledby="why-title">
       <div className="why__inner">
+        <h2 className="why__title" id="why-title">
+          {WHY.title}
+        </h2>
         <div className="why__copy">
-          <h2 className="why__title" id="why-title">
-            {WHY.title}
-          </h2>
           <p className="why__body">{WHY.body}</p>
           <p className="why__note">A concept, not a product. The controller in every image is a render.</p>
         </div>
-        <figure className="why__figure" ref={figure}>
+      </div>
+      <figure className="why__figure" ref={figure}>
           <picture>
             <source
               media="(max-width: 760px)"
               srcSet={near ? '/why/setup-p-640.webp 640w, /why/setup-p-1000.webp 1000w' : undefined}
-              sizes="calc(100vw - 2.5rem)"
+              sizes="100vw"
               width={1000}
               height={1250}
             />
@@ -35,7 +36,7 @@ export function Why() {
               className={`why__img ${loaded ? 'is-loaded' : ''}`}
               src={near ? '/why/setup-1200.webp' : undefined}
               srcSet={near ? '/why/setup-1200.webp 1200w, /why/setup-1800.webp 1800w' : undefined}
-              sizes="(max-width: 1080px) 90vw, 56vw"
+              sizes="100vw"
               width={1800}
               height={1200}
               loading="lazy"
@@ -44,8 +45,7 @@ export function Why() {
               alt={WHY.alt}
             />
           </picture>
-        </figure>
-      </div>
+      </figure>
     </section>
   );
 }

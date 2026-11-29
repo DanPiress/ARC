@@ -64,6 +64,43 @@ def set_finish(name):
     bsdf('ARC_Spine').inputs['Roughness'].default_value = spine_rough
 
 
+def proposed_materials(finish):
+    """The 2026-11 material proposal (design/concepts/ART-DIRECTION.md): clearer separation between matte shell,
+    satin metal, glossy keys and soft rubber. Applied on top of set_finish(); arc.blend itself is unchanged."""
+
+    def bsdf(mat):
+        return bpy.data.materials[mat].node_tree.nodes['Principled BSDF']
+
+    # Shell: satin lacquer over the micro-texture, so edges pick up a thin highlight that draws the silhouette.
+    s = bsdf('ARC_Shell')
+    metal = finish == 'silver'
+    s.inputs['Roughness'].default_value = 0.38 if metal else 0.46
+    s.inputs['Coat Weight'].default_value = 0.0 if metal else 0.28
+    s.inputs['Coat Roughness'].default_value = 0.32
+    # Spine: finer titanium, brighter edge, reads as machined metal against the polymer shell.
+    sp = bsdf('ARC_Spine')
+    sp.inputs['Roughness'].default_value = 0.24
+    sp.inputs['Specular IOR Level'].default_value = 0.6
+    # Grips: a soft sheen so rubber reads as rubber under rim light instead of a black hole.
+    g = bsdf('ARC_Grip')
+    g.inputs['Sheen Weight'].default_value = 0.14
+    g.inputs['Sheen Roughness'].default_value = 0.5
+    g.inputs['Sheen Tint'].default_value = (0.3, 0.32, 0.36, 1)
+    # Keys and bumpers: glossy cap over matte shell, the cue of a precision part.
+    for name in ('ARC_Buttons', 'ARC_Plastic'):
+        b = bsdf(name)
+        b.inputs['Coat Weight'].default_value = 0.6
+        b.inputs['Coat Roughness'].default_value = 0.12
+    # Cross pad: satin, not chrome.
+    bsdf('ARC_Metal').inputs['Roughness'].default_value = 0.3
+    # Stick tops: rubber sheen to show the dimpled texture.
+    r = bsdf('ARC_Rubber')
+    r.inputs['Sheen Weight'].default_value = 0.12
+    r.inputs['Sheen Roughness'].default_value = 0.5
+    # Status light: hotter core so it blooms slightly in the dark scenes.
+    bsdf('ARC_Accent').inputs['Emission Strength'].default_value = 9.0
+
+
 def cycles(scene, w, h, samples=128, transparent=False):
     scene.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences

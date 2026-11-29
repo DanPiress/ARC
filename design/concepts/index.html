@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARC design exploration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #eceef1; --card: #f7f8f9; --ink: #15171b; --mute: #5d636c; --rule: #d3d7dc; --signal: #e2591b;
+      --wrap: min(100% - 48px, 1240px);
+      --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body { background: var(--bg); color: var(--ink); font: 400 15px/24px 'Archivo', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 4px; }
+    .wrap { width: var(--wrap); margin-inline: auto; }
+    h1, h2, h3 { font-weight: 500; font-variation-settings: 'wdth' 112; }
+    h1 { font-size: clamp(34px, 4.4vw, 56px); line-height: 1.04; letter-spacing: -0.03em; }
+    h2 { font-size: clamp(26px, 2.8vw, 36px); line-height: 1.1; letter-spacing: -0.02em; }
+    h3 { font-size: 18px; line-height: 24px; letter-spacing: -0.01em; }
+    .mute { color: var(--mute); }
+    .small { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--mute); }
+
+    header { padding: 64px 0 40px; }
+    header .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: end; }
+    header p { max-width: 52ch; }
+    .status { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .status span { font-size: 13px; font-weight: 500; padding: 5px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--rule); }
+
+    section { padding: 56px 0; border-top: 1px solid var(--rule); }
+    .head { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 28px; align-items: end; }
+    .head p { max-width: 56ch; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .btn {
+      display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; text-decoration: none;
+      font-weight: 500; font-size: 14px; border: 1px solid var(--rule); background: var(--card);
+      transition: transform 160ms var(--ease), border-color 150ms var(--ease);
+    }
+    .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) { .btn:hover { border-color: var(--ink); } }
+
+    .swatches { display: flex; gap: 6px; margin-top: 14px; }
+    .swatches i { width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); }
+
+    .shots { display: grid; grid-template-columns: 1fr 230px; gap: 16px; align-items: start; }
+    .shots figure, .strip figure { background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
+    .shots figcaption, .strip figcaption, .renders figcaption { padding: 10px 14px; font-size: 13px; line-height: 18px; color: var(--mute); }
+    .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+    .strip.phones { grid-template-columns: repeat(6, 1fr); }
+
+    .compare { position: relative; border-radius: 16px; overflow: hidden; aspect-ratio: 1400 / 934; background: #000; user-select: none; touch-action: pan-y; }
+    .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .compare .after { clip-path: inset(0 0 0 var(--x, 50%)); }
+    .compare .bar { position: absolute; top: 0; bottom: 0; left: var(--x, 50%); width: 2px; background: #fff; translate: -1px 0; pointer-events: none; box-shadow: 0 0 12px rgb(0 0 0 / 0.3); }
+    .compare .tag { position: absolute; top: 14px; padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / 0.55); color: #fff; font-size: 13px; font-weight: 500; }
+    .compare .tag.l { left: 14px; } .compare .tag.r { right: 14px; }
+    .compare input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+
+    .renders { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+    .renders figure { background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
+    .renders .wide { grid-column: 1 / -1; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; font-size: 14px; line-height: 21px; }
+    th, td { text-align: left; padding: 11px 12px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { font-weight: 500; color: var(--mute); font-size: 13px; }
+
+    .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+    .cols ul { padding-left: 18px; display: grid; gap: 6px; margin-top: 10px; }
+    .cols li::marker { color: var(--mute); }
+
+    footer { padding: 40px 0 64px; border-top: 1px solid var(--rule); }
+
+    @media (max-width: 900px) {
+      header .wrap, .head, .cols { grid-template-columns: 1fr; gap: 20px; }
+      .shots { grid-template-columns: 1fr 120px; }
+      .strip { grid-template-columns: repeat(2, 1fr); }
+      .strip.phones { grid-template-columns: repeat(3, 1fr); }
+      .renders { grid-template-columns: 1fr; }
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <p class="small">ARC design exploration, for review</p>
+        <h1>Two directions for the homepage and configurator.</h1>
+      </div>
+      <div>
+        <p class="mute">Both concepts run on ARC’s existing renders, so you can scroll, drag and switch finishes for real. The Blender stills below test new materials and lighting before any full sequence is re-rendered.</p>
+        <div class="status"><span>Local only</span><span>Nothing published</span><span>No sequences re-rendered</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="a-title">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2 id="a-title">A. Studio precision</h2>
+            <div class="swatches" aria-label="Palette: aluminium ground, plate, ink, mute, signal orange">
+              <i style="background:#e6e8eb"></i><i style="background:#d9dce0"></i><i style="background:#15171b"></i><i style="background:#5d636c"></i><i style="background:#e2591b"></i>
+            </div>
+          </div>
+          <div>
+            <p class="mute">An industrial-design press kit. The controller is the darkest thing on a pale aluminium page, set in Archivo on its wide axis. The one scroll moment turns the controller through 96 real frames while the stage captions change beside it.</p>
+            <div class="links">
+              <a class="btn primary" href="a-studio/index.html">Open homepage A</a>
+              <a class="btn" href="a-studio/configurator.html">Open configurator A</a>
+            </div>
+          </div>
+        </div>
+        <div class="shots">
+          <figure><img src="review/a-studio_index_desktop_00.webp" alt="Concept A homepage hero at 1440 px wide" loading="lazy"><figcaption>Desktop 1440 × 900, hero</figcaption></figure>
+          <figure><img src="review/a-studio_index_phone_00.webp" alt="Concept A homepage hero on a 390 px phone" loading="lazy"><figcaption>Phone 390 × 844</figcaption></figure>
+        </div>
+        <div class="strip">
+          <figure><img src="review/a-studio_index_desktop_01.webp" alt="" loading="lazy"><figcaption>Turntable, controls</figcaption></figure>
+          <figure><img src="review/a-studio_index_desktop_03.webp" alt="" loading="lazy"><figcaption>Turntable, shoulders</figcaption></figure>
+          <figure><img src="review/a-studio_configurator_desktop.webp" alt="" loading="lazy"><figcaption>Configurator, Graphite</figcaption></figure>
+          <figure><img src="review/a-studio_configurator_desktop_ember.webp" alt="" loading="lazy"><figcaption>Configurator, Ember</figcaption></figure>
+        </div>
+        <div class="strip phones">
+          <figure><img src="review/a-studio_index_phone_01.webp" alt="" loading="lazy"><figcaption>Turntable</figcaption></figure>
+          <figure><img src="review/a-studio_index_phone_03.webp" alt="" loading="lazy"><figcaption>Shoulders</figcaption></figure>
+          <figure><img src="review/a-studio_index_phone_04.webp" alt="" loading="lazy"><figcaption>Layers</figcaption></figure>
+          <figure><img src="review/a-studio_index_phone_06.webp" alt="" loading="lazy"><figcaption>Finishes</figcaption></figure>
+          <figure><img src="review/a-studio_configurator_phone.webp" alt="" loading="lazy"><figcaption>Configurator</figcaption></figure>
+          <figure><img src="review/a-studio_index_phone_07.webp" alt="" loading="lazy"><figcaption>Footer</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="b-title">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <h2 id="b-title">B. Night cinematic</h2>
+            <div class="swatches" aria-label="Palette: night, deep, haze, paper, amber">
+              <i style="background:#090c12"></i><i style="background:#0f141c"></i><i style="background:#9fb2cc"></i><i style="background:#eef1f5"></i><i style="background:#ff8a3d"></i>
+            </div>
+          </div>
+          <div>
+            <p class="mute">The product as the lead in a film still, built on what the journey renders already do well: blue haze, the orange ring and a close camera. Big Shoulders Display sets the headlines over Hanken Grotesk text. The scroll moment scrubs the full 193-frame journey.</p>
+            <div class="links">
+              <a class="btn primary" href="b-night/index.html">Open homepage B</a>
+              <a class="btn" href="b-night/configurator.html">Open configurator B</a>
+            </div>
+          </div>
+        </div>
+        <div class="shots">
+          <figure><img src="review/b-night_index_desktop_00.webp" alt="Concept B homepage hero at 1440 px wide" loading="lazy"><figcaption>Desktop 1440 × 900, hero</figcaption></figure>
+          <figure><img src="review/b-night_index_phone_00.webp" alt="Concept B homepage hero on a 390 px phone" loading="lazy"><figcaption>Phone 390 × 844</figcaption></figure>
+        </div>
+        <div class="strip">
+          <figure><img src="review/b-night_index_desktop_02.webp" alt="" loading="lazy"><figcaption>Journey, controls</figcaption></figure>
+          <figure><img src="review/b-night_index_desktop_03.webp" alt="" loading="lazy"><figcaption>Journey, shoulders</figcaption></figure>
+          <figure><img src="review/b-night_configurator_desktop.webp" alt="" loading="lazy"><figcaption>Configurator, Graphite</figcaption></figure>
+          <figure><img src="review/b-night_configurator_desktop_ember.webp" alt="" loading="lazy"><figcaption>Configurator, Ember</figcaption></figure>
+        </div>
+        <div class="strip phones">
+          <figure><img src="review/b-night_index_phone_01.webp" alt="" loading="lazy"><figcaption>Sticks</figcaption></figure>
+          <figure><img src="review/b-night_index_phone_02.webp" alt="" loading="lazy"><figcaption>Controls</figcaption></figure>
+          <figure><img src="review/b-night_index_phone_03.webp" alt="" loading="lazy"><figcaption>Shoulders</figcaption></figure>
+          <figure><img src="review/b-night_index_phone_05.webp" alt="" loading="lazy"><figcaption>Finishes</figcaption></figure>
+          <figure><img src="review/b-night_configurator_phone.webp" alt="" loading="lazy"><figcaption>Configurator</figcaption></figure>
+          <figure><img src="review/b-night_configurator_phone_ember.webp" alt="" loading="lazy"><figcaption>Ember, full page</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="m-title">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="m-title">Materials and lighting, as single Blender stills.</h2>
+          <p class="mute">Rendered on the CPU at preview quality (1400 × 934, 56 samples, denoised). The model is unchanged and arc.blend is never saved; only material values and lights differ. Drag across the first image to compare.</p>
+        </div>
+        <div class="compare" id="cmp" style="--x: 50%">
+          <img src="renders/00-current-studio-graphite.png" alt="Current materials under the current studio lighting">
+          <img class="after" src="renders/01-proposed-studio-graphite.png" alt="Proposed materials under the same lighting">
+          <span class="bar"></span>
+          <span class="tag l">Current materials</span><span class="tag r">Proposed materials</span>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare current and proposed materials">
+        </div>
+        <div class="renders">
+          <figure><img src="renders/02-conceptA-graphite.png" alt="" loading="lazy"><figcaption>A lighting, Graphite: big overhead softbox, two strip rims, black flags, pale sweep</figcaption></figure>
+          <figure><img src="renders/03-conceptA-silver.png" alt="" loading="lazy"><figcaption>A lighting, Silver: the bead-blasted shell reads as metal, the dark spine as a separate part</figcaption></figure>
+          <figure><img src="renders/04-conceptB-graphite.png" alt="" loading="lazy"><figcaption>B lighting, Graphite: cold rims, warm low key, a card for the spine</figcaption></figure>
+          <figure><img src="renders/05-conceptB-ember.png" alt="" loading="lazy"><figcaption>B lighting, Ember: warm key lifts the burnt orange without flattening it</figcaption></figure>
+          <figure class="wide"><img src="renders/06-detail-proposed.png" alt="" loading="lazy"><figcaption>Detail, proposed materials under B: rubber sheen shows the dimpled stick top, the satin cross pad, and the hotter status light</figcaption></figure>
+        </div>
+        <table>
+          <thead><tr><th>Part</th><th>Now</th><th>Proposed</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Shell</td><td>Rough 0.50, coat 0.12</td><td>Rough 0.46, coat 0.28</td><td>A thin satin lacquer draws the silhouette with a highlight line</td></tr>
+            <tr><td>Spine</td><td>Rough 0.36</td><td>Rough 0.24, specular 0.6</td><td>Reads as machined metal against the polymer</td></tr>
+            <tr><td>Grips</td><td>Rough 0.72</td><td>Sheen 0.14, cool tint</td><td>Rubber reads as rubber under rim light</td></tr>
+            <tr><td>Face keys, bumpers</td><td>Coat 0.30</td><td>Coat 0.60 at 0.12</td><td>Glossy caps on a matte shell signal precision parts</td></tr>
+            <tr><td>Cross pad</td><td>Rough 0.42</td><td>Rough 0.30</td><td>Satin, not chrome</td></tr>
+            <tr><td>Stick tops</td><td>Rough 0.80</td><td>Sheen 0.12</td><td>Shows the dimple texture</td></tr>
+            <tr><td>Status light</td><td>Emission 5</td><td>Emission 9</td><td>A hotter core that blooms slightly on dark grounds</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="r-title">
+      <div class="wrap">
+        <h2 id="r-title" style="margin-bottom: 24px">How the rules were applied.</h2>
+        <div class="cols">
+          <div>
+            <h3>Art direction (Taste Skill)</h3>
+            <ul class="mute">
+              <li>Full-height hero with the whole product, large.</li>
+              <li>One entrance, then one scroll moment; sticky only there.</li>
+              <li>H1 names the category; one hard fact (0.3 mm).</li>
+              <li>Buttons are verb plus object; “Explore” is gone.</li>
+              <li>Mostly neutral, one accent, sentence case throughout.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Motion (Emil Kowalski)</h3>
+            <ul class="mute">
+              <li>Ease-out curves only; nothing on ease-in.</li>
+              <li>Press at scale 0.97 over 160 ms; hover only on fine pointers.</li>
+              <li>Finish change: a 2 px blur crossfade, about 200 ms.</li>
+              <li>Drag rotates 1:1, then glides with momentum (d = 0.998).</li>
+              <li>Reduced motion: no entrance, scrub steps, no momentum.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Checked with Playwright</h3>
+            <ul class="mute">
+              <li>Desktop 1440 × 900 and phone 390 × 844 with touch.</li>
+              <li>Hero, each scroll stage and the footer on every page.</li>
+              <li>A finish change in each configurator.</li>
+              <li>No console errors on any page.</li>
+              <li>Emulated in desktop Chromium; no physical phone.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="n-title">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="n-title">Before anything expensive.</h2>
+          <p class="mute">Adopting a direction means re-rendering only what it shows. Pick a concept and the material set first; then the sequences below can be rendered once.</p>
+        </div>
+        <table>
+          <thead><tr><th>Sequence</th><th>Frames</th><th>Needed for</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>Turntable, three finishes</td><td>3 × 96, two sizes</td><td>A and B configurators, A homepage</td><td>Proposed materials; transparent, as now</td></tr>
+            <tr><td>Journey</td><td>193, desktop and phone</td><td>B homepage</td><td>Proposed materials under the existing blue set</td></tr>
+            <tr><td>Exploded layers</td><td>1 still, three sizes</td><td>A homepage</td><td>Proposed materials</td></tr>
+            <tr><td>Configurator stage for B</td><td>3 × 96</td><td>B configurator, optional</td><td>Night lighting baked in, so the product matches the dark stage</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap small">Local files in design/concepts. Served with the arc-concepts entry in .claude/launch.json (port 4300).</div>
+  </footer>
+
+  <script>
+    const cmp = document.getElementById('cmp');
+    cmp.querySelector('input').addEventListener('input', (e) => cmp.style.setProperty('--x', e.target.value + '%'));
+  </script>
+</body>
+</html>

@@ -2,6 +2,13 @@
 
 import journeyPlan from './data/journeyFrames.json';
 
+/**
+ * Where the frame sequences live. '' is the original render set (public/spin, public/spin-s, public/journey);
+ * '/renders-b' is the concept B re-render with the proposed materials and night turntables
+ * (design/arc-v4/render_b.py, encoded by design/arc-v4/integrate_b.ps1). Same cameras, same frame counts.
+ */
+export const RENDER_ROOT = '/renders-b';
+
 export type Device = 'desktop' | 'phone';
 /**
  * The scroll journeys: one continuous camera move through four chapters (opening, sticks, controls, shoulders).
@@ -30,7 +37,12 @@ export function pickJourneySet(device: Device, w: number, h: number): JourneySet
   const sets = JOURNEY_SETS[device];
   return sets.find((s) => Math.max(w / s.w, h / s.h) <= 1.1) ?? sets[sets.length - 1];
 }
-export const journeyFrame = (dir: string, i: number) => `/journey/${dir}/${String(i).padStart(3, '0')}.webp`;
+export const journeyFrame = (dir: string, i: number) => `${RENDER_ROOT}/journey/${dir}/${String(i).padStart(3, '0')}.webp`;
+/** The same journey set as one H.264 video and its frame index (see journeyVideo.ts); the WEBP frames are the fallback. */
+export const journeyVideoUrls = (dir: string) => ({
+  index: `${RENDER_ROOT}/journey/${dir}.json`,
+  video: `${RENDER_ROOT}/journey/${dir}.mp4`,
+});
 /** Fractional frame index showing camera progress c (0..1). */
 export function journeyFrameAt(device: Device, c: number) {
   const p = JOURNEY[device].progress;
@@ -68,7 +80,7 @@ export const TURN_SETS = [
 export type TurnSet = (typeof TURN_SETS)[number];
 export const TURN_FULL: TurnSet = TURN_SETS[TURN_SETS.length - 1];
 export const turnFrame = (finish: string, i: number, set: TurnSet = TURN_FULL) =>
-  `/${set.dir}/${finish}/${String(i).padStart(2, '0')}.webp`;
+  `${RENDER_ROOT}/${set.dir}/${finish}/${String(i).padStart(2, '0')}.webp`;
 /** The scale at which a turntable image (iw x ih) is drawn in a w x h canvas: its safe box fitted, centred. */
 export const turnScale = (w: number, h: number, iw: number, ih: number) =>
   Math.min(w / (TURN_SAFE.w * iw), h / (TURN_SAFE.h * ih));

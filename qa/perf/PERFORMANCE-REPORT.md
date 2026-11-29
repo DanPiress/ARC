@@ -190,3 +190,120 @@ Tried and not kept (same frames, same conditions): unlimited parallel decodes (p
 (slow frames 59, as the canvas then scales every draw). Removing the new Why ARC section made no difference. The
 current settings (direction-weighted window, six decodes at a time) had the fewest slow frames on desktop.
 Physical-phone measurements are still needed before tuning phone decoding further.
+
+## Scroll smoothness pass (2026-11-27)
+
+Measured with headless Chromium on this computer's AMD Radeon GPU (`--use-angle=d3d11`; the default headless
+renderer is software and its frame timings are not meaningful), scrolling natively at a fixed number of pixels
+per animation frame, after all journey frames had loaded. "Stalls" are draws that had to show one frame
+standing still while the page moved; "long" are animation frames over 25 ms.
+
+| Screen | Speed | Before: stalls / long | After: stalls / long |
+|---|---|---|---|
+| Phone 390x844 @2 | 600 px/s | 23 / 45 | 2 / 11 |
+| Phone 390x844 @2 | 1440 px/s | 101 / 36 | 22 / 25 |
+| Desktop 1400x780 @1.25 | 600 px/s | 33 / 66 | 2 / 42 |
+| Desktop 1400x780 @1.25 | 1200 px/s | 103 / 38 | 25 / 31 |
+| Desktop 1536x730 @1.25 | 720 px/s | 92 / 44 | 2 / 29 |
+| Desktop 1440x900 @1 | 720 px/s | 2 / 3 | 2 / 3 |
+
+What changed:
+- The journey and turntable canvases hold the frame files' own pixels when the screen is within 0.75x of them;
+  frames decode as plain crops (no resampling, which stalled frames) and the compositor does the final scale.
+- When decoding cannot keep up, the picture blends across the nearest decoded frames instead of sticking on one,
+  and above about one frame per animation frame only every other frame ahead is decoded.
+- The journey follows Lenis directly (no second smoothing layer); touch and scrollbar input get one light,
+  frame-rate-independent damping. It still rests on one sharp frame once the page is still.
+
+Remaining long frames on 1920 px frame sets come from GPU work drawing and uploading full-size frames, not from
+page scripts (main-thread tasks stay under 15 ms in a trace). Not yet checked on a physical phone.
+
+## Video-decoded journey (2026-11-28)
+
+The journey now decodes from one H.264 video per frame set (`public/renders-b/journey/<set>.mp4`, made by
+`design/arc-v4/encode_journey_video.py`) with WebCodecs, instead of one WEBP file per frame. The WEBP frames
+stay as the fallback, used when the browser has no WebCodecs or the video or its index fails to load or decode.
+
+Why: a 1920 px WEBP frame takes about 34 ms to decode in software, so on 1920 px sets decoding could not keep
+up with ordinary fast scrolling and the picture blended across gaps between decoded frames. A video frame
+decodes in about 7 ms (110-150 frames a second including the copy the page keeps), and the desktop video is
+5.5 MB against 15 MB of WEBP frames. Colour matches the lossless masters (mean difference 0.9 of 255).
+
+Findings along the way:
+- Chrome on Windows runs the hardware video decoder on the GPU process's main thread, the same thread that
+  draws the page; its decode bursts (up to 60 ms) caused 19-30 slow frames per scroll. Software decoding is
+  asked for first and removed them; a hardware decoder is used only where no software one is offered.
+- Two to six decoders side by side decoded no faster than one, so the page uses one.
+- Earlier measurements ran while Blender rendered on every CPU core; with Blender stopped, the WEBP path
+  itself has far fewer slow frames than the table above shows (3-10 per scroll).
+
+Same method as above (AMD Radeon GPU, native scrolling at a fixed number of pixels per animation frame, all
+files loaded, Blender not running). "Blended" are draws that had to blend across a gap between decoded frames.
+
+| Screen | Speed | WEBP: stalls / blended / long | Video: stalls / blended / long |
+|---|---|---|---|
+| Desktop 1536x864 @1.25 (1920 set) | 720 px/s | 2 / 112 / 9 | 2 / 0 / 3 |
+| Desktop 1536x864 @1.25 (1920 set) | 1200 px/s | 20 / 98 / 10 | 2 / 0 / 3 |
+| Desktop 1536x864 @1.25 (1920 set) | 2400 px/s | 56 / 12 / 8 | 51 / 1 / 3 |
+| Desktop 1440x900 @1 (1440 set) | 720 px/s | 2 / 30 / 3 | 2 / 0 / 3 |
+| Phone 390x844 @2 | 600 px/s | 2 / 46 / 3 | 2 / 0 / 2 |
+| Phone 390x844 @2 | 1440 px/s | 10 / 78 / 3 | 2 / 0 / 2 |
+
+The 2 stalls in every row are the first draws as scrolling starts. At 2400 px/s (the whole journey in about a
+second, about three journey frames per screen refresh) decoding still cannot keep up with either source.
+Not yet checked on a physical phone or in Safari.
+
+## High refresh rate screens: decoder setting, worker, scroll-behavior (2026-11-29)
+
+Tested in the owner's own Chrome (AMD Radeon, 300 Hz laptop screen, window 1536x703 @1.25). Chrome's
+"Use graphics acceleration when available" had been off, which held every page to about 33 frames a second;
+with it on, three problems showed up, each fixed:
+
+1. **Decoder throughput.** The decoder was configured with `optimizeForLatency: true`, which in Chrome turns
+   off the software H.264 decoder's frame threading. One decoder, flushed after each group, as the page uses it:
+
+   | optimizeForLatency | Frames/s, decode only | Frames/s, with the page's crop | First frame of a group |
+   |---|---|---|---|
+   | true | 116-128 | 97-104 | 9-10 ms |
+   | false | 257-271 | 182-203 | 9-12 ms |
+
+   A 703 px tall window has a shorter journey scroll (about 1950-2110 px), so 1200 px/s needs about 120 journey
+   frames a second, more than the old setting delivered. Fix: `optimizeForLatency: false` (src/journeyVideo.ts).
+
+2. **Main-thread contention.** At 300 Hz the page draws up to 300 times a second, and decoded frames were
+   handed over and cropped on that same thread. With the main thread kept busy, decoding there fell from about
+   190 to about 97 frames a second; in a worker it held 174-180. Decoding and cropping now run in
+   src/journeyVideo.worker.ts, which posts each cropped ImageBitmap to the page (transferred, not copied).
+
+3. **Programmatic scrolling glided.** `html { scroll-behavior: smooth }` was meant to be overridden by
+   `html.lenis { scroll-behavior: auto }`, but ScrollTrigger records the page's scroll-behavior when it first
+   sees it, before Lenis starts, and writes it back inline (`style="scroll-behavior: smooth"`) after every
+   refresh. In the owner's Chrome that turned `scrollTo`/`scrollBy` into slow native glides; headless Chromium
+   happened not to hit it. Lenis does all smoothing on the animated page, so the smooth default is removed
+   (src/styles.css); reduced motion and ?static jump, as before. Earlier measurements in the owner's Chrome that
+   drove the page with `scrollBy` were invalid for this reason (the page barely moved).
+
+New measure: the page records the position it actually drew (`data-drawn` beside `data-x`). "Behind" is the
+share of scrolling time the picture trailed the scroll by at least one whole frame; "most" is the largest gap,
+in frames (when behind, the nearest decoded frame shows, often an anchor up to 12 frames away).
+
+Headless Chromium, AMD GPU, 60 Hz, all files loaded:
+
+| Screen | Speed | Original | Decoder setting fixed | Final (plus worker) |
+|---|---|---|---|---|
+| Desktop 1536x703 @1.25 | 720 px/s | 0% | 0% | 0% |
+| Desktop 1536x703 @1.25 | 1200 px/s | 40-43%, most 12 | 0% | 0% |
+| Desktop 1536x703 @1.25 | 1800 px/s | 86%, most 12 | 0% | 0% |
+| Desktop 1536x703 @1.25 | 2400 px/s | 83%, most 12 | 47-77% | 25-30% |
+| Phone 390x844 @3 | 1440 px/s | 0% | 0% | not rerun |
+| Phone 390x844 @3 | 2400 px/s | 28-38%, most 12 | 0-9%, most 4 | not rerun |
+
+The owner's Chrome at 300 Hz, final build: 720 and 1200 px/s 0% behind with a 3.4 ms median frame;
+1800 px/s 29%; 2400 px/s 61%. Every run there also showed one frame of almost exactly 1 s about 3 s after the
+measuring script started, at any scroll position (also when the page was not moving), so it comes from the remote
+measuring connection, not the page. Running headless with no frame cap overloads this laptop (frames of 2-3 s)
+and is not used for conclusions.
+
+QA after the changes: qa_cache 45/45 (also 45/45 on the dev server, StrictMode), qa_interactions 64/64,
+qa_layers 64/64, qa_why 57/57, qa_turntable_loading pass. The .mp4/.json-blocked checks confirm the WEBP frames
+still take over when the worker's video fetch fails.

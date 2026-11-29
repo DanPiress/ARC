@@ -113,11 +113,12 @@ with sync_playwright() as p:
         anim = page.evaluate("getComputedStyle(document.querySelector('.layers__copy')).animationName")
         if name == "reduced motion":
             check(f"{name}: the panel change does not animate ({anim})", anim == "none")
-        # Contrast of the body text on the studio background (WCAG AA 4.5:1).
+        # Contrast of the body text on the section's night ground (WCAG AA 4.5:1). The ground under the panel is
+        # #090c12 lifted slightly by the cobalt glow; #141b26 is used as a conservative (lighter) bound.
         ratio = page.evaluate("""(() => {
           const lum = (c) => { const v = c.match(/\\d+/g).slice(0, 3).map(Number).map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
           const fg = lum(getComputedStyle(document.querySelector('.layers__body')).color);
-          const bg = lum('rgb(227, 232, 239)');
+          const bg = lum('rgb(20, 27, 38)');
           return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
         })()""")
         check(f"{name}: body text contrast {ratio:.1f}:1", ratio >= 4.5)
@@ -136,7 +137,7 @@ with sync_playwright() as p:
         # The configurator and cart still work after the new section.
         page.evaluate("document.getElementById('configure').scrollIntoView({ behavior: 'instant' })")
         page.locator("label.swatch input[value=ember]").evaluate("e => e.click()")
-        page.locator(".buy .btn--primary").first.click()
+        page.locator(".dock .btn--primary").first.click()
         page.wait_for_timeout(400)
         count = page.locator(".nav__count").inner_text()
         check(f"{name}: finish change and add to cart still work (cart {count})", count == "1")

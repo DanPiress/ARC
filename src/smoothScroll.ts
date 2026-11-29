@@ -74,6 +74,14 @@ export function startSmoothScroll(): () => void {
   };
 }
 
+/**
+ * True while the current scroll is Lenis's own eased motion (wheel, keys, links); false for native scrolling
+ * (touch, the scrollbar) or when smooth scrolling is off, whose input arrives unsmoothed.
+ */
+export function isSmoothScrolling() {
+  return lenis !== null && lenis.isScrolling === 'smooth';
+}
+
 /** Scrolls an element to the top of the viewport, gliding when smooth scrolling is running. */
 export function scrollToElement(el: HTMLElement, smooth: boolean) {
   if (lenis) lenis.scrollTo(el, { duration: smooth ? 1.4 : 0, immediate: !smooth, easing: easeInOut, force: true });

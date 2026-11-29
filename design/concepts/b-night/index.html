@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090c12">
+  <title>ARC concept B: Night cinematic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500&family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="b.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="wordmark" href="index.html" aria-label="ARC home">ARC</a>
+      <nav aria-label="Sections">
+        <a href="#journey">Design</a>
+        <a href="#why">Why ARC</a>
+        <a href="#range">Finishes</a>
+      </nav>
+      <a class="cta-small" href="configurator.html">Configure</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-media" data-settle>
+        <canvas id="hero" role="img" aria-label="ARC in Graphite floating above a ring of orange light in a dark blue studio."></canvas>
+      </div>
+      <div class="hero-copy wrap">
+        <h1 class="h1" id="hero-title" data-rise>
+          <span class="line"><span>A controller</span></span>
+          <span class="line"><span>sculpted in layers.</span></span>
+        </h1>
+        <div class="hero-side">
+          <p class="lede" data-follow>A sculpted shell closed on a single 0.3&nbsp;mm parting line, one titanium spine, and controls exactly where your thumbs expect them.</p>
+          <div class="hero-actions" data-follow>
+            <a class="btn btn-amber" href="configurator.html">Configure ARC</a>
+            <a class="btn btn-quiet" href="#journey">Watch it turn</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="journey" id="journey" data-scrub aria-label="A closer look at ARC">
+      <div class="journey-pin">
+        <canvas id="journey-view" role="img" aria-label="The camera moves in to the left stick, pulls back to the full face, then turns ARC over to its shoulders."></canvas>
+        <div class="captions">
+          <div class="wrap">
+            <div class="cap-stack">
+              <div class="cap" data-on>
+                <p class="label">Sticks</p>
+                <h2 class="h2">Every detail, considered.</h2>
+                <p class="body">Concave stick caps with a dimpled rubber top sit low in dark wells moulded into the shell.</p>
+              </div>
+              <div class="cap">
+                <p class="label">Controls</p>
+                <h2 class="h2">Set into the shell.</h2>
+                <p class="body">A satin metal cross pad, low-profile face buttons, and a titanium spine with flush centre keys and an amber status light.</p>
+              </div>
+              <div class="cap">
+                <p class="label">Shoulders</p>
+                <h2 class="h2">Shaped around the hands.</h2>
+                <p class="body">Bumpers follow the shoulders, each trigger has a finger scoop, and pebbled rubber grips taper outward.</p>
+              </div>
+            </div>
+            <div class="ticks" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="why" id="why" aria-labelledby="why-title">
+      <div class="wrap">
+        <h2 class="h2" id="why-title">Familiar where it counts.</h2>
+        <p class="body">ARC is a design study in keeping a controller familiar. The sticks, cross pad and buttons sit where your thumbs expect them; the work went into everything around them.</p>
+      </div>
+      <picture>
+        <source media="(max-width: 900px)" srcset="/public/why/setup-p-640.webp 640w, /public/why/setup-p-1000.webp 1000w">
+        <img class="why-band" src="/public/why/setup-1800.webp" srcset="/public/why/setup-1200.webp 1200w, /public/why/setup-1800.webp 1800w" sizes="100vw" alt="ARC in Silver resting on a dark desk at night, a keyboard and a monitor softly out of focus behind it, lit by a blue light strip along the wall." loading="lazy">
+      </picture>
+    </section>
+
+    <section class="range" id="range" aria-labelledby="range-title">
+      <div class="wrap">
+        <div class="range-head">
+          <h2 class="h2" id="range-title">Three finishes.</h2>
+          <a class="btn btn-quiet" href="configurator.html">Compare them in the configurator</a>
+        </div>
+        <div class="range-grid">
+          <a class="tile" href="configurator.html?finish=graphite">
+            <img src="/public/renders/thumb-graphite.png" alt="" loading="lazy">
+            <div class="row"><span class="name">Graphite</span><span class="go">Configure</span></div>
+            <p class="body">Micro-textured graphite shell, satin titanium spine.</p>
+          </a>
+          <a class="tile" href="configurator.html?finish=silver">
+            <img src="/public/renders/thumb-silver.png" alt="" loading="lazy">
+            <div class="row"><span class="name">Silver</span><span class="go">Configure</span></div>
+            <p class="body">Bead-blasted aluminium-look shell, dark titanium spine.</p>
+          </a>
+          <a class="tile" href="configurator.html?finish=ember">
+            <img src="/public/renders/thumb-ember.png" alt="" loading="lazy">
+            <div class="row"><span class="name">Ember</span><span class="go">Configure</span></div>
+            <p class="body">Burnt-orange shell, graphite grips, titanium spine.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span class="wordmark">ARC</span>
+      <p class="label">A design concept. Renders from the ARC Blender model. The price is a sample and the cart is a demo.</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { FrameCanvas, loadSequence, journeyUrl, scrub, entrance, reduced } from '../shared/arc.js';
+
+    const HERO_FRAME = 144;
+    const hero = new FrameCanvas(document.getElementById('hero'), { fit: 'cover' });
+    const view = new FrameCanvas(document.getElementById('journey-view'), { fit: 'cover' });
+
+    // The hero frame loads first, alone, so the page opens fast; the sequence follows.
+    const heroImg = new Image();
+    heroImg.src = journeyUrl(HERO_FRAME);
+    heroImg.onload = () => {
+      hero.use([heroImg]);
+      entrance();
+      const seq = loadSequence(193, journeyUrl);
+      seq.ready.then((frames) => view.use(frames));
+    };
+
+    const caps = [...document.querySelectorAll('.cap')];
+    const ticks = [...document.querySelectorAll('.ticks i')];
+    // Shot boundaries in the journey: push in to the stick, the full face, the turn to the shoulders.
+    const CUTS = [0, 0.36, 0.68, 1];
+    scrub(document.getElementById('journey'), (p) => {
+      view.draw(reduced ? [40, 120, 176][stage(p)] : p * 192);
+      const s = stage(p);
+      caps.forEach((c, i) => (i === s ? c.setAttribute('data-on', '') : c.removeAttribute('data-on')));
+      ticks.forEach((t, i) => t.style.setProperty('--f', Math.min(1, Math.max(0, (p - CUTS[i]) / (CUTS[i + 1] - CUTS[i])))));
+    });
+    function stage(p) {
+      return p < CUTS[1] ? 0 : p < CUTS[2] ? 1 : 2;
+    }
+  </script>
+</body>
+</html>

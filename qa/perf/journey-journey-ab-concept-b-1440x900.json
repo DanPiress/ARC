@@ -1,0 +1,50 @@
+{
+ "desktop steady": {
+  "draws": 300,
+  "misses": 0,
+  "moving": 281,
+  "step_median": 0.63,
+  "step_p95": 1.29,
+  "step_max": 1.95,
+  "frames": 387,
+  "long_frames": 43,
+  "budget": 30,
+  "decoded": 15
+ },
+ "desktop fast": {
+  "draws": 161,
+  "misses": 7,
+  "moving": 144,
+  "step_median": 1.17,
+  "step_p95": 2.92,
+  "step_max": 4.01,
+  "frames": 237,
+  "long_frames": 28,
+  "budget": 30,
+  "decoded": 15
+ },
+ "phone-size steady": {
+  "draws": 289,
+  "misses": 32,
+  "moving": 270,
+  "step_median": 0.46,
+  "step_p95": 2.17,
+  "step_max": 3.28,
+  "frames": 341,
+  "long_frames": 66,
+  "budget": 26,
+  "decoded": 14
+ },
+ "phone-size fast": {
+  "draws": 118,
+  "misses": 90,
+  "moving": 102,
+  "step_median": 1.14,
+  "step_p95": 5.64,
+  "step_max": 10.2,
+  "frames": 175,
+  "long_frames": 31,
+  "budget": 26,
+  "decoded": 14
+ }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface Props {
   count: number;
@@ -7,6 +7,7 @@ interface Props {
 
 const LINKS = [
   { href: '#design', label: 'Design' },
+  { href: '#why', label: 'Why ARC' },
   { href: '#layers', label: 'Layers' },
   { href: '#configure', label: 'Finishes' },
 ];
@@ -14,6 +15,13 @@ const LINKS = [
 export function Nav({ count, onOpenCart }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
+  // The count pops when an item is added (not on load, not when items are removed).
+  const [bumped, setBumped] = useState(false);
+  const lastCount = useRef(count);
+  useEffect(() => {
+    if (count > lastCount.current) setBumped(true);
+    lastCount.current = count;
+  }, [count]);
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
@@ -44,7 +52,12 @@ export function Nav({ count, onOpenCart }: Props) {
           aria-label={`Open demo cart, ${count} ${count === 1 ? 'item' : 'items'}`}
         >
           <span className="nav__cart-label">Cart</span>
-          <span className={`nav__count ${count ? 'has-items' : ''}`}>{count}</span>
+          <span
+            className={`nav__count ${count ? 'has-items' : ''} ${bumped ? 'is-bumped' : ''}`}
+            onAnimationEnd={() => setBumped(false)}
+          >
+            {count}
+          </span>
         </button>
 
         <button

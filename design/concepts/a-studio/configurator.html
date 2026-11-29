@@ -1,0 +1,114 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Configure ARC: concept A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="a.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="wordmark" href="index.html" aria-label="ARC home">ARC</a>
+      <nav aria-label="Sections">
+        <a href="index.html#design">Design</a>
+        <a href="index.html#layers">Layers</a>
+        <a href="index.html#finishes">Finishes</a>
+      </nav>
+      <a class="cta-small" href="index.html">Back to overview</a>
+    </div>
+  </header>
+
+  <main class="cfg">
+    <section class="cfg-stage" id="stage" tabindex="0" aria-label="ARC preview. Drag, or use the left and right arrow keys, to turn it.">
+      <div class="frame" data-settle><canvas id="view" role="img" aria-label="ARC in the selected finish."></canvas></div>
+      <p class="cfg-hint label" aria-hidden="true">
+        <svg viewBox="0 0 28 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 1 1 6l5 5M22 1l5 5-5 5M1 6h26"/></svg>
+        Drag to turn
+      </p>
+    </section>
+
+    <aside class="cfg-panel" aria-labelledby="cfg-title">
+      <div class="cfg-title">
+        <p class="label" data-follow>Configure ARC</p>
+        <h1 class="h2" id="cfg-title" data-rise><span class="line"><span class="cfg-name" id="name">Graphite</span></span></h1>
+        <p class="body" id="desc" data-follow>Micro-textured graphite shell, satin titanium spine.</p>
+      </div>
+
+      <div role="group" aria-label="Finish" class="chips" data-follow>
+        <button class="chip" data-finish="graphite" aria-pressed="true"><span class="sw" style="--a:#2a2e35;--b:#8e9196"></span>Graphite</button>
+        <button class="chip" data-finish="silver" aria-pressed="false"><span class="sw" style="--a:#b5b9bf;--b:#3e4248"></span>Silver</button>
+        <button class="chip" data-finish="ember" aria-pressed="false"><span class="sw" style="--a:#a2431a;--b:#22252a"></span>Ember</button>
+      </div>
+
+      <dl class="spec" data-follow>
+        <div><dt>Shell</dt><dd id="spec-shell">Micro-textured polymer, Graphite</dd></div>
+        <div><dt>Spine</dt><dd id="spec-spine">Satin titanium</dd></div>
+        <div><dt>Grips</dt><dd>Pebbled rubber, Graphite</dd></div>
+        <div><dt>Parting line</dt><dd>0.3 mm, around the widest edge</dd></div>
+      </dl>
+
+      <div class="buy" data-follow>
+        <div class="price"><span class="label">Sample price</span><strong id="price">$189</strong></div>
+        <button class="btn btn-signal" id="add">Add to cart (demo)</button>
+        <p class="label added" id="added" role="status"></p>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import { FrameCanvas, loadSequence, spinUrl, rotator, crossfade, entrance, FINISHES, money } from '../shared/arc.js';
+
+    const SPINE = { graphite: 'Satin titanium', silver: 'Dark titanium', ember: 'Satin titanium' };
+    const SHELL = { graphite: 'Micro-textured polymer, Graphite', silver: 'Bead-blasted, aluminium look', ember: 'Micro-textured polymer, Ember' };
+
+    const canvas = document.getElementById('view');
+    const view = new FrameCanvas(canvas);
+    view.index = 4;
+    const sets = {};
+    const seq = (f) => (sets[f] ??= loadSequence(96, (i) => spinUrl(f, i)));
+
+    let finish = new URLSearchParams(location.search).get('finish');
+    if (!FINISHES[finish]) finish = 'graphite';
+
+    seq(finish).ready.then((frames) => {
+      view.use(frames);
+      apply(finish, false);
+      entrance();
+      // Warm the other finishes after the first is on screen.
+      setTimeout(() => Object.keys(FINISHES).forEach(seq), 600);
+    });
+
+    rotator(document.getElementById('stage'), view);
+
+    const name = document.getElementById('name');
+    function apply(f, animate = true) {
+      finish = f;
+      document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.finish === f)));
+      document.getElementById('desc').textContent = FINISHES[f].body;
+      document.getElementById('spec-shell').textContent = SHELL[f];
+      document.getElementById('spec-spine').textContent = SPINE[f];
+      name.textContent = FINISHES[f].name;
+      if (animate) name.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' });
+      history.replaceState(null, '', `?finish=${f}`);
+    }
+
+    document.querySelectorAll('.chip').forEach((c) =>
+      c.addEventListener('click', () => {
+        const f = c.dataset.finish;
+        if (f === finish) return;
+        seq(f).ready.then((frames) => crossfade(canvas, () => view.use(frames)));
+        apply(f);
+      }),
+    );
+
+    document.getElementById('price').textContent = money(189);
+    document.getElementById('add').addEventListener('click', () => {
+      document.getElementById('added').textContent = `ARC in ${FINISHES[finish].name} added. This is a demo cart; nothing is charged.`;
+    });
+  </script>
+</body>
+</html>

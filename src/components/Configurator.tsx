@@ -253,12 +253,18 @@ export function Configurator({ colorway, onColorway, onAdd, addedNote, live, red
         done(img, [0, 0, set.w, set.h], false);
       });
     if (typeof createImageBitmap !== 'function') return void whole();
-    createImageBitmap(blob, sx, sy, sw, sh, {
-      resizeWidth: Math.max(1, Math.round(sw * d)),
-      resizeHeight: Math.max(1, Math.round(sh * d)),
-      resizeQuality: 'high',
-    })
-      .then((img) => done(img, [sx, sy, sw, sh], d === s))
+    // At the file's own scale (see the canvas sizing below) the crop decodes without resampling, which is far
+    // cheaper and keeps turns smooth while new angles decode.
+    const native = Math.abs(s - 1) < 0.01;
+    (native
+      ? createImageBitmap(blob, sx, sy, sw, sh)
+      : createImageBitmap(blob, sx, sy, sw, sh, {
+          resizeWidth: Math.max(1, Math.round(sw * d)),
+          resizeHeight: Math.max(1, Math.round(sh * d)),
+          resizeQuality: 'high',
+        })
+    )
+      .then((img) => done(img, [sx, sy, sw, sh], native || d === s))
       .catch(whole);
   };
 
@@ -345,10 +351,17 @@ export function Configurator({ colorway, onColorway, onAdd, addedNote, live, red
     if (!live || !canvasRef.current) return;
     const canvas = canvasRef.current;
     const ro = new ResizeObserver(() => {
-      const r = canvas.getBoundingClientRect();
+      // Layout size (the canvas settles in from a slight zoom, which must not change its pixel size).
+      // Where the screen is near the files' size (0.75x and up), the canvas holds the files' own pixels and the
+      // compositor does the small final scale, so frames decode as plain crops (see decode).
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.round(r.width * dpr);
-      const h = Math.round(r.height * dpr);
+      const dw = canvas.clientWidth * dpr;
+      const dh = canvas.clientHeight * dpr;
+      const set = setRef.current;
+      const s = set ? turnScale(dw, dh, set.w, set.h) : 1;
+      const k = s >= 0.75 ? 1 / s : 1;
+      const w = Math.round(dw * k);
+      const h = Math.round(dh * k);
       if (w === canvas.width && h === canvas.height) return;
       canvas.width = w;
       canvas.height = h;
@@ -383,10 +396,40 @@ export function Configurator({ colorway, onColorway, onAdd, addedNote, live, red
   // A finish change draws the new finish at the same angle as soon as one of its frames is decoded. Until then the
   // previous image stays up for the few milliseconds a decode takes; a finish with no files yet hides the canvas
   // until its first frame arrives. (A layout effect, so the new finish is on the canvas before the browser paints.)
+  // The previous finish is copied to a ghost canvas over the viewer and faded out with a slight blur (about
+  // 220 ms) while the new finish is drawn underneath, so a finish change reads as one material turning into another.
+  const ghostRef = useRef<HTMLCanvasElement>(null);
+  const lastColor = useRef(colorway);
+  const holdPrevious = () => {
+    const canvas = canvasRef.current;
+    const ghost = ghostRef.current;
+    if (reducedMotion || !canvas || !ghost || !readyRef.current || !canvas.width) return null;
+    ghost.width = canvas.width;
+    ghost.height = canvas.height;
+    const g = ghost.getContext('2d');
+    if (!g) return null;
+    g.drawImage(canvas, 0, 0);
+    return ghost;
+  };
+
   useLayoutEffect(() => {
     if (!live) return;
+    const changed = lastColor.current !== colorway;
+    lastColor.current = colorway;
+    const ghost = changed ? holdPrevious() : null;
     plan(true);
-    if (draw()) {
+    const drewNew = draw();
+    if (ghost && drewNew && typeof ghost.animate === 'function') {
+      ghost.getAnimations().forEach((a) => a.cancel());
+      ghost.animate(
+        [
+          { opacity: 1, filter: 'blur(0px)' },
+          { opacity: 0, filter: 'blur(2px)' },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' },
+      );
+    }
+    if (drewNew) {
       readyRef.current = true;
       setReady(true);
     } else if (!store.current.blobs[colorway]?.some(Boolean)) {
@@ -554,48 +597,70 @@ export function Configurator({ colorway, onColorway, onAdd, addedNote, live, red
     }
   };
 
+  const selectedIndex = COLORWAYS.findIndex((o) => o.id === colorway);
+
   return (
-    <section className="config" id="configure" aria-labelledby="config-title">
+    <section
+      className="config"
+      id="configure"
+      aria-labelledby="config-title"
+      style={{ ['--warm' as string]: colorway === 'ember' ? 0.2 : 0.08 }}
+    >
+      <div className="config__glow" aria-hidden="true" />
       <div className="config__inner">
         <div className="config__head">
           <h2 id="config-title" className="config__title">Choose your finish</h2>
           <p className="config__lede">One shell, three finishes. Turn it to see every side.</p>
         </div>
 
-        <div className="config__viewer">
-          <div
-            ref={viewerRef}
-            className={`viewer ${live ? 'viewer--live' : 'viewer--still'}`}
-            tabIndex={live ? 0 : -1}
-            role={live ? 'application' : undefined}
-            aria-roledescription={live ? 'turntable' : undefined}
-            aria-label={live ? `ARC in ${c.name}. Drag, or use the left and right arrow keys to turn it. Home resets the view.` : undefined}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={(e) => endPointer(e, false)}
-            onPointerCancel={(e) => endPointer(e, true)}
-            onKeyDown={onKey}
-          >
-            {live ? (
-              // No placeholder image: the turntable starts loading 400 px before the viewer scrolls into view
-              // and the canvas fades in with its first frame (a lazy <img> would still load with the opening
-              // screen on phones, where Chrome's lazy-load distance is about 2500 px).
-              <canvas ref={canvasRef} className={`viewer__canvas ${ready ? 'is-ready' : ''}`} />
-            ) : (
-              <img
-                className="viewer__still"
-                src={turnFrame(colorway, 0, TURN_FULL)}
-                alt={`ARC controller in ${c.name}`}
-                width={TURN_FULL.w}
-                height={TURN_FULL.h}
-                loading="lazy"
-              />
-            )}
+        <div className="config__stage">
+          {/* Keyed by finish, so each change mounts a fresh word and plays its short blur-in. */}
+          <p className="config__giant" aria-hidden="true" key={c.id}>
+            {c.name}
+          </p>
+          <div className="config__viewer">
+            <div
+              ref={viewerRef}
+              className={`viewer ${live ? 'viewer--live' : 'viewer--still'}`}
+              tabIndex={live ? 0 : -1}
+              role={live ? 'application' : undefined}
+              aria-roledescription={live ? 'turntable' : undefined}
+              aria-label={live ? `ARC in ${c.name}. Drag, or use the left and right arrow keys to turn it. Home resets the view.` : undefined}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={(e) => endPointer(e, false)}
+              onPointerCancel={(e) => endPointer(e, true)}
+              onKeyDown={onKey}
+            >
+              {live ? (
+                // No placeholder image: the turntable starts loading 400 px before the viewer scrolls into view
+                // and the canvas fades in with its first frame (a lazy <img> would still load with the opening
+                // screen on phones, where Chrome's lazy-load distance is about 2500 px).
+                <>
+                  <canvas ref={canvasRef} className={`viewer__canvas ${ready ? 'is-ready' : ''}`} />
+                  <canvas ref={ghostRef} className="viewer__ghost" aria-hidden="true" />
+                </>
+              ) : (
+                <img
+                  className="viewer__still"
+                  src={turnFrame(colorway, 0, TURN_FULL)}
+                  alt={`ARC controller in ${c.name}`}
+                  width={TURN_FULL.w}
+                  height={TURN_FULL.h}
+                  loading="lazy"
+                />
+              )}
+            </div>
           </div>
           <div className="viewer__tools">
             {live ? (
               <>
-                <p className="viewer__hint">{touchOnly ? 'Drag to turn it' : 'Drag or use the arrow keys to turn it'}</p>
+                <p className="viewer__hint">
+                  <svg viewBox="0 0 28 12" aria-hidden="true">
+                    <path d="M6 1 1 6l5 5M22 1l5 5-5 5M1 6h26" />
+                  </svg>
+                  {touchOnly ? 'Drag to turn it' : 'Drag or use the arrow keys to turn it'}
+                </p>
                 <div className="viewer__buttons">
                   <button type="button" className="icon-btn" onClick={() => rotateBy(-STEP)} aria-label="Rotate left">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4.5 12H15a5 5 0 0 1 0 10" /></svg>
@@ -614,12 +679,16 @@ export function Configurator({ colorway, onColorway, onAdd, addedNote, live, red
           </div>
         </div>
 
-        <div className="config__panel">
+        <div className="dock">
+          <div className="dock__meta">
+            <p className="dock__name">
+              ARC in <span className="swatches__current">{c.name}</span>
+            </p>
+            <p className="swatches__desc">{c.description}</p>
+          </div>
           <fieldset className="swatches">
-            <legend className="swatches__legend">
-              Finish <span className="swatches__current">{c.name}</span>
-            </legend>
-            <div className="swatches__row">
+            <legend className="sr-only">Finish</legend>
+            <div className="swatches__row" style={{ ['--i' as string]: selectedIndex }}>
               {COLORWAYS.map((o) => (
                 <label key={o.id} className={`swatch ${o.id === colorway ? 'is-selected' : ''}`}>
                   <input
@@ -638,22 +707,18 @@ export function Configurator({ colorway, onColorway, onAdd, addedNote, live, red
                 </label>
               ))}
             </div>
-            <p className="swatches__desc">{c.description}</p>
           </fieldset>
-
-          <div className="buy">
-            <p className="buy__price">
-              <span className="buy__amount">{formatPrice(PRODUCT.price)}</span>
-              <span className="buy__note">Sample price. Demo cart only, nothing is charged.</span>
-            </p>
-            <button type="button" className="btn btn--primary btn--wide" onClick={onAdd}>
-              Add {c.name} to demo cart
-            </button>
-            <p className="buy__status" role="status" aria-live="polite">
-              {addedNote}
-            </p>
-          </div>
+          <p className="buy__price">
+            <span className="buy__amount">{formatPrice(PRODUCT.price)}</span>
+            <span className="buy__note">Sample price, demo cart</span>
+          </p>
+          <button type="button" className="btn btn--primary" onClick={onAdd}>
+            Add {c.name} to demo cart
+          </button>
         </div>
+        <p className="buy__status" role="status" aria-live="polite">
+          {addedNote}
+        </p>
       </div>
     </section>
   );

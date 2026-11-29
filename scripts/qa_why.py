@@ -60,10 +60,9 @@ with sync_playwright() as p:
         check(f"{name}: the image has descriptive alt text", len(alt) > 40 and "ARC" in alt)
         c = page.locator(".why__copy").bounding_box()
         f = page.locator(".why__figure").bounding_box()
-        if name == "phone-size":
-            check(f"{name}: the image sits below the text", f["y"] >= c["y"] + c["height"] - 1)
-        else:
-            check(f"{name}: the image sits beside the text", f["x"] >= c["x"] + c["width"] - 1 and f["y"] < c["y"] + c["height"])
+        # Concept B: the setup image is a full-width band below the text at every size.
+        vw = page.evaluate("document.documentElement.clientWidth")
+        check(f"{name}: the image is a full-width band below the text", f["y"] >= c["y"] + c["height"] - 1 and abs(f["width"] - vw) < 2)
         overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         check(f"{name}: no horizontal overflow ({overflow} px)", overflow <= 0)
         page.locator("#why").screenshot(path=str(OUT / f"why-{name.replace(' ', '-')}.png"))
