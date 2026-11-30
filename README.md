@@ -7,17 +7,26 @@ view of the exterior parts with three callouts; and a finish configurator with a
 is not a real product and the cart never charges anything. The footer carries that disclosure, links to each section
 and a short credit; how the site was built is documented here, for the case study.
 
-Stack: React 19, Vite, TypeScript, GSAP with ScrollTrigger, Lenis. The product and scene are modelled and rendered
-offline in Blender 5.2 (Cycles, GPU); the page displays those renders without requiring WebGL. Playback smoothness
-depends on the browser, device, image decoding and loading conditions.
+The live design is **Concept B, night cinematic**: condensed display type, blue haze and restrained amber accents.
+Stack: React 19, Vite, TypeScript, GSAP with ScrollTrigger and Lenis. The product and scene are modelled and rendered
+offline in Blender 5.2 (Cycles); the browser draws those renders to 2D canvases without requiring WebGL. Where
+supported, the scroll journey decodes from H.264 video in a Web Worker, with WEBP frames as the fallback. The
+configurator remains a 96-frame image turntable. Playback depends on the browser, device and loading conditions.
 
-![The opening of the journey on desktop](docs/screenshots/desktop-0-stage.png)
+[Live site](https://arc-j11j.netlify.app/) · [Portfolio case study](https://daniel-pires.netlify.app/work/arc/)
+
+![Concept B opening on desktop](docs/screenshots/concept-b/desktop-01-hero.webp)
 
 | Why ARC | Designed in layers | Finishes |
 | --- | --- | --- |
-| ![Why ARC on desktop](docs/screenshots/why-desktop.png) | ![Designed in layers](docs/screenshots/layers-desktop.png) | ![The finish configurator](docs/screenshots/desktop-4-config.png) |
+| ![Why ARC on desktop](docs/screenshots/concept-b/desktop-03-why.webp) | ![Designed in layers](docs/screenshots/concept-b/desktop-04-layers.webp) | ![The finish configurator](docs/screenshots/concept-b/desktop-05-configurator.webp) |
 
-Design references: `design/arc-v2/`. The working briefs are kept out of the repository (see `.gitignore`).
+[Phone opening](docs/screenshots/concept-b/phone-01-hero.webp). Current screenshots are in
+`docs/screenshots/concept-b/`; the original files directly under `docs/screenshots/` show the 24 November design
+and remain available for the portfolio's before/after story.
+
+Early design references: `design/arc-v2/`. The later A/B explorations and art direction are in
+`design/concepts/ART-DIRECTION.md`. The working briefs are kept out of the repository (see `.gitignore`).
 
 ## Run it
 
@@ -48,7 +57,10 @@ journey becomes four still compositions and the turntable jumps instead of easin
 | Cart logic and local storage | `src/hooks/useCart.ts`, `src/components/CartDrawer.tsx` |
 | Colours, type scale, layout | `src/styles.css` (tokens at the top) |
 | Controller model (Blender) | `design/arc-v4/build_arc.py` → `design/arc-v4/arc.blend` |
-| Scene, camera shots, lights, render jobs | `design/arc-v4/render_scene.py`, `design/arc-v4/render_lib.py` |
+| Current Concept B renders and material overrides | `design/arc-v4/render_b.py`, `design/arc-v4/render_lib.py` |
+| Shared scene, camera shots and original render jobs | `design/arc-v4/render_scene.py` |
+| Journey video encoder and frame indexes | `design/arc-v4/encode_journey_video.py` → `public/renders-b/journey/` |
+| Journey video support check, worker and shared cropping | `src/journeyVideo.ts`, `src/journeyVideo.worker.ts`, `src/crop.ts` |
 | Web GLB export | `design/arc-v4/export_glb.py` → `design/arc-v4/arc.glb` |
 
 ## The model
@@ -62,46 +74,69 @@ meshed with OpenVDB. Legends and wordmarks are real text geometry. Materials are
 rubber, metal, buttons, liner, legend, engrave, accent), so finishes swap coherently; procedural bump gives the polymer
 micro-texture, pebbled grips, brushed spine and dimpled stick caps. Raw units are 12 mm; the root converts to metres.
 
-`export_glb.py` writes a decimated, Draco-compressed GLB (about 238k faces, 0.7 MB) with the same material groups,
-for any future live 3D use. The website itself does not load it.
+`export_glb.py` writes a decimated, Draco-compressed GLB (about 0.7 MB) with the same material groups, for any
+future live 3D use. The website itself does not load it. Concept B applies `proposed_materials()` from
+`render_lib.py` at render time; these material overrides do not rewrite `arc.blend`.
 
 ## Renders
 
-`render_scene.py` (run with Blender in the background) renders everything the page uses:
+`RENDER_ROOT` in `src/media.ts` is `/renders-b`. The current journey and finish turntables load from
+`public/renders-b/`. The original `public/journey/`, `public/spin/` and `public/spin-s/` are retained for comparison;
+they are not the current journey or turntable sources. Layers, the setup image and cart thumbnails keep their
+existing `/layers/`, `/why/` and `/renders/` paths.
+
+To regenerate Concept B, use the existing model and the dedicated render/encode pipeline:
 
 ```powershell
 $b = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+# Rebuild the model only when its geometry needs changing:
 & $b --background --factory-startup --python design\arc-v4\build_arc.py
-& $b --background --factory-startup --python design\arc-v4\render_scene.py -- keys both      # review stills
-& $b --background --factory-startup --python design\arc-v4\render_scene.py -- sequence both  # public/journey/
-& $b --background --factory-startup --python design\arc-v4\render_scene.py -- turntable      # public/spin/
-& $b --background --factory-startup --python design\arc-v4\render_scene.py -- thumbs         # public/renders/
+& $b --background --factory-startup --python design\arc-v4\render_b.py -- test
+& $b --background --factory-startup --python design\arc-v4\render_b.py -- turntable all
+& $b --background --factory-startup --python design\arc-v4\render_b.py -- journey both
+# Encode complete WEBP sets into public/renders-b/:
+& .\design\arc-v4\integrate_b.ps1
+# Add each journey's H.264 video and byte-range index beside its WEBP set:
+& $b --background --factory-startup --python design\arc-v4\encode_journey_video.py -- public/renders-b/journey work/journey-b desktop,desktop-s,phone
 ```
+
+`render_b.py` uses Cycles on the CPU with OpenImageDenoise. It reuses the scene and cameras from `render_scene.py`,
+applies the Concept B materials, and writes masters to `work/journey-b/` and `work/spin-b/`. Existing frames are
+skipped unless a frame range is explicitly supplied. `run_b.ps1` runs the full render sequence;
+`integrate_b.ps1` refuses incomplete sets before encoding them into `public/renders-b/`. `encode_b.ps1` is a
+separate review encoder into `design/concepts/frames-b/`, not the production destination.
 
 - **Journey:** 193 frames per device through four chapter keyframes (desktop keys 0, 71, 139, 192; phone 0, 85,
   134, 192). `plan_journey.py` spaces the frames so that each step changes the picture by about the same amount
   (measured from an earlier render), instead of a fixed number of eased frames per chapter: the busiest moves get
   the most frames. The plan is `src/data/journeyFrames.json` (frame positions along the camera move, and the key
-  frames); `render_scene.py -- sequence both` reads it, renders coarse to fine (chapter frames first), denoises with
-  OIDN and writes lossless PNG masters to `work/journey-v2/<device>/`. An interrupted run resumes with the missing
-  frames. `encode_journey.py -- <dst> 88` encodes the masters into the shipped WEBP sets; encode into a work folder,
-  check it, then copy into `public/journey/`:
-  - `desktop`: 1920×1200, 13.8 MB;
-  - `desktop-s`: 1440×900 from the same masters, 9.4 MB;
-  - `phone`: 828×1794, 11.3 MB.
+  frames). Concept B's `render_b.py -- journey both` reads the plan and writes lossless PNG masters to
+  `work/journey-b/<device>/`. The production files are:
+
+  | Set in `public/renders-b/journey/` | Dimensions | H.264 MP4 | WEBP fallback, 193 files |
+  | --- | --- | --- | --- |
+  | `desktop` | 1920×1200 | 5.21 MiB | 13.95 MiB |
+  | `desktop-s` | 1440×900 | 3.62 MiB | 9.44 MiB |
+  | `phone` | 828×1794 | 3.66 MiB | 11.40 MiB |
+
+  Sizes describe the current checked-in assets, not a visitor's guaranteed transfer. Each MP4 has a matching
+  `<set>.json` index with codec `avc1.640032`, dimensions and 193 byte-range samples. The encoder uses a keyframe
+  every eight frames and no B-frames. WEBP files remain necessary for unsupported or failed video decoding and
+  for the four still compositions in reduced-motion and `?static` mode.
 
   The page picks the smallest set that is not enlarged by more than 10% (`JOURNEY_SETS` / `pickJourneySet` in
   `src/media.ts`), so ordinary desktop windows get 1440 and large or high-density screens 1920. Shots are defined in
   `DESKTOP` / `PHONE` at the top of `render_scene.py` (product yaw/tilt, camera orbit, lens, lens shift, focus,
-  aperture, light levels). The previous 145-frame set is kept in `work/journey-prev/`.
+  aperture, light levels). Original render jobs remain in `render_scene.py`; their older masters and the earlier
+  145-frame experiments in `work/` are historical, not the Concept B production pipeline.
 - **Turntables:** 96 frames per finish (3.75° apart) on a transparent stage with a shadow catcher, in two sizes made
-  from the same 1440×1080 renders (`work/spin-hd/<finish>/`) with `reencode.py`:
-  - `public/spin/<finish>`: 1200×900 WEBP 85, about 8.3–8.7 MB per finish (`-- <src> <dst> 85 "*.webp" 1200`);
-  - `public/spin-s/<finish>`: 960×720 WEBP 85, about 6 MB per finish (`... 960`).
+  from the same 1440×1080 Concept B masters (`work/spin-b/<finish>/`) with `reencode.py`:
+  - `public/renders-b/spin/<finish>`: 1200×900 WEBP 85, about 7.4–7.6 MiB per finish;
+  - `public/renders-b/spin-s/<finish>`: 960×720 WEBP 85, about 5.1–5.3 MiB per finish.
 
   The viewer uses the smaller set unless it would be enlarged by more than 10% (`TURN_SETS` / `pickTurnSet` in
-  `src/media.ts`), so phones and ordinary desktop screens get 960 and high-density desktops 1200. The cobalt rims
-  are off for the turntable so each finish shows its true colour from every side. The product is sized from
+  `src/media.ts`), so phones and ordinary desktop screens get 960 and high-density desktops 1200. Concept B uses
+  a warm low key, cool fill and cobalt edge lights; the original neutral turntable lighting is historical. The product is sized from
   `TURN_SAFE`, its measured outline over all frames (`work/turn_bounds.py`). The viewer blends neighbouring frames
   while turning and settles on a single frame when released. The selected finish loads every frame (the current
   angle first, then coarse to fine); the others preload every fourth.
@@ -125,16 +160,28 @@ $b = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
   side pillars with light slots, foreground framing forms, a backlit far wall, thin volumetric haze and cobalt beams.
   The product has its own neutral key, cobalt rims and a small warm kicker that turn with the camera.
 
-On this machine (RTX 3070 Laptop, OptiX) a desktop journey frame takes about 20 s, a turntable frame a few seconds.
+## Browser playback
 
-The page fetches the opening frame first, alone, then the chapter keyframes and a coarse pass (every 24th, 12th and 6th
-frame), then the rest nearest to the reader's position first, four requests at a time, and keeps each as its compressed
-file. If the opening frame fails, its neighbour is shown and the opening frame is retried. Frames are decoded off the
-main thread (`createImageBitmap` from a Blob), already cropped and scaled to the canvas (never larger than the file),
-for a window around the current position (14 frames ahead and 6 behind in the direction of travel on desktop, 11 and
-5 at phone size) plus anchors every 24th frame, so a draw is a plain copy. Up to six decodes run at once, the frames
-just ahead first. While the journey is off screen it keeps only the frames at its current position and stops
-fetching.
+The journey is a scroll-scrubbed frame source, not an autoplaying video element. `Showcase.tsx` chooses the
+appropriate size, then `openJourneyVideo()` checks WebCodecs, Worker support and the MP4 index. It requests
+`prefer-software` decoding first, then `no-preference`; the browser determines which decoder is available.
+
+`JourneyVideo` starts `journeyVideo.worker.ts`, which streams the selected MP4 once into a compressed byte buffer.
+The index supplies each sample's byte range, so no runtime MP4 demuxer is needed. The worker decodes one group
+of at most eight frames at a time, crops wanted frames with the shared `cropBitmap()` helper, and transfers
+`ImageBitmap`s to the page. The page draws and blends them on its 2D canvas. `optimizeForLatency` is false: the
+recorded Chrome tests found that enabling it reduced decoder throughput.
+
+If the support check, index, worker, video fetch or decoding fails, the journey continues with WEBP frames.
+That path fetches the opening alone, then chapter keys and a coarse pass, then frames nearest the reader's position,
+four fetches at a time. A failed opening is replaced by its neighbour and retried. `createImageBitmap` decodes and
+crops the images, with a loaded-image fallback where that API is unavailable. Up to six image decodes run at once.
+
+Both paths retain a window of wanted frames (normally 14 ahead and 6 behind on desktop, 11 and 5 on phones), plus
+anchors every 24th frame. The video path shifts more of that window ahead during fast movement. Off screen, the
+journey releases decoded images outside the small current-position window. WEBP fetching pauses there; an already
+started video stream continues in its worker until downloaded. The compressed video buffer is separate from the
+decoded-frame budget.
 
 **Decoded-frame budgets.** Each canvas publishes its count (`data-decoded`, `data-budget`) for the checks:
 - journey: 30 frames on desktop, 26 at phone size;
@@ -142,7 +189,8 @@ fetching.
   ring around the angle (longer ahead), the angle a turn is heading for, anchors, and one frame per other finish.
   Everything else is released.
 
-Before/after measurements: `qa/perf/PERFORMANCE-REPORT.md`. The drawn position is fractional: while scrolling, each pair of neighbouring frames is
+These are retained-image budgets, not caps on total browser or decoder memory. Before/after measurements are in
+`qa/perf/PERFORMANCE-REPORT.md`. The drawn position is fractional: while scrolling, each pair of neighbouring frames is
 cross-blended (they differ by a few pixels), and when the scroll settles the view eases onto the nearest single frame,
 so it always rests sharp. `journeyPosition` in `Showcase.tsx` keeps half of the rendered ease at each chapter, so the
 camera slows for reading but never stops dead while the page moves.
@@ -155,8 +203,21 @@ priority, and switching finishes preserves and resumes partially loaded turns.
 
 ### Performance evidence
 
-All figures come from headless Chromium on this laptop (software canvas, no GPU), so they compare builds with each
-other; they do not predict a particular phone or browser. Physical-phone testing remains outstanding.
+`qa/perf/PERFORMANCE-REPORT.md` is chronological. Its 24 November memory/transfer tables and WEBP-only frame
+experiments describe earlier builds; they are not current Concept B/video benchmarks. Later entries cover video
+decoding on 28 November and the worker/high-refresh fixes on 29 November. Conditions differ between those runs.
+
+The latest entry includes the owner's Chrome on an AMD Radeon laptop at 300 Hz, 1536×703 CSS pixels at DPR 1.25,
+with graphics acceleration enabled. The picture trailed the scroll by at least one journey frame for 0% of
+scrolling time at 720 and 1200 px/s, with a 3.4 ms median animation frame. At 1800 and 2400 px/s it trailed for
+29% and 61% of scrolling time, respectively.
+These are measurements for that setup and scripted scroll speeds, not a general smoothness guarantee. Final
+worker results for the phone-size cases were not rerun in that table.
+
+Physical-phone testing and Safari remain outstanding. A phone-sized Chromium viewport, including CPU/network
+throttling, does not test a phone's decoder, GPU, memory limits, mobile data connection or native touch feel.
+
+For historical context, the earlier WEBP-only comparison found:
 
 - **Frames.** `work/journey_ghost.py` compares neighbouring frames (mean absolute pixel difference, 0–255) and the
   error of the cross-fade the page shows between two frames:
@@ -168,8 +229,7 @@ other; they do not predict a particular phone or browser. Physical-phone testing
   | phone, 145 frames (before) | 18.5 | 15.1 |
   | phone, 193 planned frames | 8.4 | 5.9 |
 
-  The new set has no large jumps between neighbouring frames, so the in-between blends no longer show doubled
-  edges.
+  The planned set reduced the largest neighbouring-frame changes and cross-fade error in those comparisons.
 - **Scrolling** (`scripts/perf_journey.py`, steady and fast scrolls through the journey). At 1440×900 the new build
   shows the needed frames throughout: fast scrolling went from 76 of 107 animation frames showing a neighbour
   frame to none, and from 13 slow (over 25 ms) animation frames to none. At 1920×1080 and at phone size, decoding
@@ -189,8 +249,8 @@ other; they do not predict a particular phone or browser. Physical-phone testing
   images, complete turntables, rotation and exact default-image restoration after a cancelled touch gesture.
   Run against the dev server to include React StrictMode's setup replay.
 - `scripts/qa_cache.py [url]`: decoded-frame budgets and release (journey and turntable) through scrolling, flicks,
-  wrapping angles, finish switches and resize; a blocked opening frame and a blocked turntable frame; deep links (`/#configure`). Also run it
-  against the dev server.
+  wrapping angles, finish switches and resize; a blocked opening frame and a blocked turntable frame; deep links
+  (`/#configure`); video selection and `.mp4`/`.json` failure falling back to WEBP. Also run it against the dev server.
 - `scripts/perf_report.py [url] [label] [scenarios]`: transfer, time to the opening, journey and usable
   turntable, finish changes, process memory and drag smoothness for desktop, throttled phone size and warm phone
   size, written to `qa/perf/<label>.json`. `scripts/perf_summary.py before after` compares two runs.
@@ -208,11 +268,17 @@ other; they do not predict a particular phone or browser. Physical-phone testing
 - `design/arc-v4/render_studio.py -- [tag] [finish]`: the bare model on a neutral grey studio backdrop (three-quarter,
   front, rear, side, top, stick close-up), for judging shape and surfaces.
 
+The 29 November performance-report entry records cache **45/45** (production and StrictMode), interactions
+**64/64**, layers **64/64**, Why **57/57**, and a passing turntable-loading suite. These are the recorded run
+results; changing source or media requires a new build and relevant checks. The older raw logs under `qa/logs/`
+are dated 24 November and should not be presented as logs of the newer worker/video runs.
+
 ## Design notes
 
-- **Palette:** chamber black `#04070d`, navy `#0a1426`, cobalt `#2e6cff` (light only), ice white `#e9f0ff` for type,
-  haze `#9aabc8` for secondary text, amber `#ff7a1a` for the primary action and the status slit.
-- **Type:** Archivo throughout: expanded black for the opening line, expanded bold for titles, regular for body.
+- **Palette:** night `#090c12`, deep navy `#0f141c`, paper white `#eef1f5`, haze `#9fb2cc`, and amber `#ff8a3d`.
+  The journey supplies its own cobalt light and blue haze.
+- **Type:** Big Shoulders Display for condensed headings and Hanken Grotesk for reading, loaded from Google Fonts
+  in `index.html`, with CSS fallbacks. Archivo belongs to the earlier design.
 - **Model and scene:** original, built procedurally in Blender; no third-party models. The downloaded candidates that
   were reviewed and not used are excluded from the repository.
 - **Generated imagery:** the desk backdrop of the setup image (ForgeGUI) and the early concept references in
@@ -222,8 +288,8 @@ other; they do not predict a particular phone or browser. Physical-phone testing
 
 ## Publishing
 
-`npm run build` writes a static site to `dist/`; any static host can serve it. Media paths are absolute (`/journey/`,
-`/spin/`, `/why/` …), so serve the site from the root of a domain or subdomain (for example Netlify, Vercel or
+`npm run build` writes a static site to `dist/`; any static host can serve it. Media paths are absolute
+(`/renders-b/journey/`, `/renders-b/spin/`, `/why/` …), so serve the site from the root of a domain or subdomain (for example Netlify, Vercel or
 Cloudflare Pages). A GitHub Pages project site lives under `/<repository>/` and would need a `base` setting in
 `vite.config.ts` plus base-relative media paths first.
 
@@ -233,25 +299,27 @@ push to `main` redeploys. **Cloudflare Pages** also works: framework preset Vite
 folder `dist`.
 
 `public/_headers` (read by both hosts) caches the hashed files in `/assets/` for a year and the rendered media for a
-week, and sends basic security headers. The build is about 1,170 files and 78 MB, with no file over 0.4 MB.
+week, including `/renders-b/*`, and sends basic security headers. The worker is emitted as a Vite asset. Publish
+the whole build, including the MP4 files, their JSON indexes and the WEBP fallbacks; the old claim that every file
+is under 0.4 MB does not apply to the videos. Both original and Concept B media are currently copied into `dist/`.
 
 **No secrets:** the site is static and uses no API keys or environment variables, so none should be added on the
 host. Anything placed in a `VITE_` variable is bundled into the public JavaScript. `.env` files, key files and host
-CLI folders are ignored by Git. The repository, its history and the built output were scanned for keys and tokens
-before publishing; none were found.
+CLI folders are ignored by Git. The original publishing pass recorded a scan of the repository, history and built
+output with no keys or tokens found; that historical scan does not replace checking later changes.
 
-**Live:** https://arc-j11j.netlify.app. Netlify creates new projects as private (visitors get a 401); the share menu
-→ Public → Make public opens it.
+**Live:** [arc-j11j.netlify.app](https://arc-j11j.netlify.app/).
 
 **Link previews:** `index.html` carries `og:url`, `canonical` and an absolute `og:image` pointing at
-`public/og/arc-share.jpg` (1200×630, 74 KB), made from the first concept B desktop journey frame by
-`design/share/make_share.py`. After remaking the image, raise the `?v=` number on `og:image` and `twitter:image` so
+`public/og/arc-share.jpg` (1200×630, about 75 KiB), made from `public/renders-b/journey/desktop/000.webp` by
+`design/share/make_share.py`, using the Concept B type and colours. Both image URLs currently end in `?v=2`.
+After remaking the image, raise the `?v=` number on `og:image` and `twitter:image` so
 link previews and the week-long `/og/*` cache pick it up. If the site address changes, update those URLs.
 
 What the repository leaves out (`.gitignore`): `node_modules`, `dist`, the render masters and experiments in `work/`
-(about 1.3 GB, regenerated by the Blender scripts), check screenshots and logs, Blender backup files, the
-unused third-party candidates and the working briefs. The shipped media in `public/` is about 80 MB in many small
-files and `design/arc-v4/arc.blend` is 28 MB, all within GitHub's per-file limit, so Git LFS is not needed.
+(regenerated by the Blender scripts), check screenshots and logs, Blender backup files, the unused third-party
+candidates and the working briefs. Checked-in `public/` media includes both original and Concept B sets;
+`design/arc-v4/arc.blend` is about 28 MiB. Repository and deployed sizes change when renders are regenerated.
 
 ## Licence
 
